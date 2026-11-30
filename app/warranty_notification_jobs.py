@@ -113,7 +113,7 @@ def enqueue_notification(*, kind: str, ticket_id: str, evidence_id: int | None =
         )
         session.add(row)
         session.flush()
-        if kind == "handoff" and os.getenv("WARRANTY_HANDOFF_CHANNEL", "smtp").strip().lower() == "freshdesk":
+        if kind == "handoff" and os.getenv("WARRANTY_HANDOFF_CHANNEL", "freshdesk").strip().lower() == "freshdesk":
             session.add(WarrantyHandoffDispatch(job_id=int(row.id), state="queued"))
         return int(row.id)
 

@@ -191,6 +191,7 @@ def test_handoff_notification_retries_unconfirmed_submission(database, monkeypat
     import sys
     from types import SimpleNamespace
     _engine, clock, _evidence_id = database
+    monkeypatch.setenv("WARRANTY_HANDOFF_CHANNEL", "smtp")
     calls = []
     outcomes = iter([False, True])
     def sender(ticket_id):

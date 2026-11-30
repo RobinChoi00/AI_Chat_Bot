@@ -68,7 +68,7 @@ def _routing() -> _Routing | None:
 
 
 def freshdesk_handoff_health() -> dict[str, str | bool]:
-    route = "freshdesk" if os.getenv("WARRANTY_HANDOFF_CHANNEL", "smtp").strip().lower() == "freshdesk" else "smtp"
+    route = "freshdesk" if os.getenv("WARRANTY_HANDOFF_CHANNEL", "freshdesk").strip().lower() == "freshdesk" else "smtp"
     try:
         configured = _routing() is not None
     except ValueError:
