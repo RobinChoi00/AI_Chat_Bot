@@ -221,6 +221,20 @@ _LOOKUP_FILLER = frozenset(
 )
 
 
+# Ordinary sentence words that also occur in a few listing titles ("Made in
+# Japan", "Big and Tall", "Free ...", "... Warranty"). On their own they never
+# identify a chair, so a token-overlap guess must not use them.
+_SENTENCE_WORDS = frozenset(
+    {
+        "and", "made", "big", "tall", "free", "deal", "box", "two", "card", "reader",
+        "warranty", "official", "package", "bundle", "where", "what", "when", "which",
+        "who", "why", "how", "hour", "hours", "much", "many", "need", "know", "use",
+        "used", "fit", "come", "off", "from", "about", "than", "also", "just", "only",
+        "very", "more", "most", "best", "better", "good", "new", "like", "relax",
+    }
+)
+
+
 def rewrite_shopper_typos(text: str) -> str:
     """Fix a few storefront typos (Tital → Titan) without fuzzy-matching Jupiter."""
 
@@ -251,6 +265,17 @@ def parse_asked_color(text: str) -> Optional[str]:
 
 def looks_like_color_question(text: str) -> bool:
     return parse_asked_color(text) is not None
+
+
+def parse_all_colors(text: str) -> list[str]:
+    """Every canonical color named in the text, in order, without duplicates."""
+    raw = re.sub(r"\bblack\s+friday\b", " ", text or "", flags=re.I)
+    found: list[str] = []
+    for match in _COLOR_RE.finditer(raw):
+        color = _COLOR_CANON.get(re.sub(r"\s+", " ", match.group(1).lower()))
+        if color and color not in found:
+            found.append(color)
+    return found
 
 
 def _strip_lookup_noise(text: str) -> str:
@@ -332,6 +357,29 @@ def _published_features(row: dict) -> tuple[str, str, tuple[tuple[str, str], ...
     return bluetooth, body_scan, tuple(sources)
 
 
+_SEAT_SIZE_RE = re.compile(
+    r"\bseat(?:ing)?\s+(?:depth|height|width|length|size|dimensions?)\b|"
+    r"\b(?:depth|height|width)\s+of\s+the\s+seat\b|\bseat\b.{0,20}\b(?:depth|height)\b",
+    re.I,
+)
+_FOOTREST_STYLE_RE = re.compile(
+    r"\b(?:open|closed|enclosed)[\s-]*toe\b|"
+    r"\bfoot\s*rest\b.{0,40}\b(?:open|closed|enclosed)\b|\b(?:open|closed|enclosed)\b.{0,25}\bfoot\s*rest\b",
+    re.I,
+)
+_REMOVABLE_ARMS_RE = re.compile(
+    r"\barm(?:s|\s*rests?)\b.{0,40}\b(?:come\s+off|remov\w*|detach\w*|disassembl\w*|take\s+(?:them\s+)?off|taken\s+off)|"
+    r"\b(?:remov\w*|detach\w*|disassembl\w*|take\s+off)\b.{0,40}\barm(?:s|\s*rests?)\b",
+    re.I,
+)
+
+
+def asks_unpublished_attribute(query: str) -> bool:
+    """Seat size, footrest style, or removable arms — none are catalog fields."""
+    raw = query or ""
+    return bool(_SEAT_SIZE_RE.search(raw) or _FOOTREST_STYLE_RE.search(raw) or _REMOVABLE_ARMS_RE.search(raw))
+
+
 def product_feature_answer(product: ProductSpecs, query: str) -> str | None:
     """Answer requested published features without turning missing data into a fact."""
     lines = []
@@ -357,6 +405,30 @@ def product_feature_answer(product: ProductSpecs, query: str) -> str | None:
         lines.append(
             "- **Cover / accessory fit**: I won't confirm compatibility from this chat. "
             "Share both product names with Sales so they can verify the exact accessory for this chair."
+        )
+    if _SEAT_SIZE_RE.search(raw_query):
+        lines.append(
+            "- **Seat depth / seat height**: not in the published specs for this model, so I won't estimate them. "
+            "Sales can confirm the measurements."
+        )
+    if _FOOTREST_STYLE_RE.search(raw_query):
+        lines.append(
+            "- **Footrest (open or closed toe)**: not stated in the published specs. The product photos show "
+            "the current design; Sales can confirm it before you order."
+        )
+    if _REMOVABLE_ARMS_RE.search(raw_query):
+        from sales_spec_index import lookup_fit_spec
+
+        fit = lookup_fit_spec(product.display_name)
+        doors = []
+        if fit is not None and fit.door_asm_in is not None:
+            doors.append(f"**{fit.door_asm_in:g} in** assembled")
+        if fit is not None and fit.door_dis_in is not None:
+            doors.append(f"**{fit.door_dis_in:g} in** disassembled")
+        lines.append(
+            "- **Removable arms**: the published specs don't say whether the arms come off. "
+            + (f"The published doorway clearance is {' and '.join(doors)}. " if doors else "")
+            + "Sales can confirm how this model breaks down for delivery."
         )
     for pattern, label, value in (
         (r"\bbluetooth\b|\bspeakers?\b", "Bluetooth speakers", product.bluetooth_speakers),
@@ -484,6 +556,20 @@ def load_product_index() -> tuple[ProductSpecs, ...]:
 # ---------------------------------------------------------------------------
 
 
+def roman_generation(text: str) -> str:
+    """"Champ 2" names the listed "Champ II" when the catalog has that generation."""
+    def swap(match: re.Match) -> str:
+        family = match.group(1)
+        if any(re.search(rf"\b{re.escape(family)}\s+ii\b", record.display_name, re.I) for record in load_product_index()):
+            return f"{family} II"
+        return match.group(0)
+
+    return re.sub(
+        r"\b([a-z]{3,})\s+2\b(?![.,]?\d)(?!\s*(?:years?|months?|weeks?|days?|dollars?|lbs?|pounds?|chairs?|people|persons?|users?|of)\b)",
+        swap, text or "", flags=re.I,
+    )
+
+
 def resolve_product_match(text: str) -> Optional[ProductMatch]:
     """Find a product and whether the identity is strong enough to answer outright.
 
@@ -491,7 +577,8 @@ def resolve_product_match(text: str) -> Optional[ProductMatch]:
     sentence. Low confidence: substring / token-overlap guesses that can confuse
     similarly named chairs — callers should confirm those once.
     """
-    raw = _strip_lookup_noise(text or "")
+    text = roman_generation(text or "")
+    raw = _strip_lookup_noise(text)
     if len(raw) < 2:
         return None
     # Bare mechanism words are not a model identity ("4D" ≠ Manhattan Duo).
@@ -551,7 +638,7 @@ def resolve_product_match(text: str) -> Optional[ProductMatch]:
     tokens = [
         t
         for t in tokens
-        if t not in {"osaki", "titan", "massage", "chair", "pro", "the"} | _LOOKUP_FILLER
+        if t not in {"osaki", "titan", "massage", "chair", "pro", "the"} | _LOOKUP_FILLER | _SENTENCE_WORDS
     ]
     # A single generic family word ("Duo", "Pro") must not auto-answer as a
     # specific chair without confirmation.

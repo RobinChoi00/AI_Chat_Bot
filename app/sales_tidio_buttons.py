@@ -238,6 +238,16 @@ def resolve_button_choice(
         if 0 <= idx < len(buttons):
             return buttons[idx]["payload"]
 
+    # "1 and 4" on a one-answer interview step keeps the first choice instead
+    # of reading the digits as a model name.
+    multi = re.fullmatch(r"([1-9])\s*(?:,|&|\+|/|and|or)\s*([1-9])[.!\s]*", text, re.I)
+    if multi:
+        picks = [int(group) - 1 for group in multi.groups()]
+        if all(0 <= idx < len(buttons) for idx in picks):
+            first, second = (buttons[idx]["payload"] for idx in picks)
+            if first.startswith("recommend:") and first.rsplit(":", 1)[0] == second.rsplit(":", 1)[0]:
+                return first
+
     # "1) Shop this chair" / "1. Recommend a chair"
     numbered = re.match(r"^([1-9])[).:\-\s]+(.+)$", text)
     if numbered:

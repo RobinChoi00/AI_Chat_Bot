@@ -480,7 +480,8 @@ def reply_for_context(message: str, prefs: dict | None, *, domain: str):
             return _compare_recommend_reply(raw, prefs=data, domain=domain)
 
     saved_doorway = (data.get('recommend_prefs') or {}).get('doorway_in')
-    if _FIT_QUESTION.search(raw) and (re.search(r'\b(?:door(?:way)?|opening|entrance)\b', raw, re.I)
+    from sales_catalog import _REMOVABLE_ARMS_RE
+    if not _REMOVABLE_ARMS_RE.search(raw) and _FIT_QUESTION.search(raw) and (re.search(r'\b(?:door(?:way)?|opening|entrance)\b', raw, re.I)
                                     or saved_doorway and re.search(r'\b(?:width|wide|through)\b', raw, re.I)):
         if _unrecognized_fit_subject(raw):
             return SalesReply(reply='Which exact model should I check against your doorway? I cannot use the previously discussed chair for an unrecognized model name.',

@@ -271,7 +271,8 @@ def test_discount_gets_published_facts_before_a_specialist(client):
     assert body["handoff"] is False
     assert "%" not in body["reply"]
     assert "can't quote" in body["reply"].lower() or "cannot quote" in body["reply"].lower()
-    assert "2 weeks" in body["reply"].lower()
+    assert "affirm" in body["reply"].lower()
+    assert "guam" not in body["reply"].lower()
     assert any(q["payload"] == "human:confirm" for q in body["quick_replies"])
 
 

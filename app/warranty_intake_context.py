@@ -296,11 +296,14 @@ def intake_aware_step_summary(
     """
     Personalize early step enrichment with what the customer said at intake.
     """
-    intake = get_intake_summary(ticket)
+    intake = get_intake_summary(ticket).strip().rstrip(".!?;, ")
     body = str(summary or "").strip()
     if not intake or len(turns or ()) > max_turns:
         return body
     if intake.lower() in body.lower():
+        return body
+    # A short category label ("Footrest issue") is not something the customer said.
+    if re.fullmatch(r"(?:[\w/&-]+\s+){0,2}(?:issue|problem|concern)s?", intake, re.I):
         return body
     return f"You mentioned: **{intake}**. {body}"
 

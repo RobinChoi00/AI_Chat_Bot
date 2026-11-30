@@ -22,6 +22,7 @@ from sales_catalog import (
     _score,
     list_active_products,
     parse_recommendation_hints,
+    roman_generation,
 )
 from sales_spec_index import doorway_ok, lookup_fit_spec, wall_ok, weight_ok
 
@@ -112,7 +113,8 @@ _VS_RE = re.compile(
 )
 
 _DIFF_BETWEEN_RE = re.compile(
-    r"\bdifference\s+between\s+(.+)",
+    r"\b(?:difference|deciding|choosing|decide|choose|torn|debating|better|best)\s+between\s+"
+    r"(.+?)(?=[.?!](?:\s|$)|$)",
     re.IGNORECASE,
 )
 
@@ -379,7 +381,7 @@ def lookup_shop_models(text: str) -> ModelLookup:
     Several matches: ask which family member.
     """
     query = clean_compare_term(text)
-    identity_query = _generation_normalized(query)
+    identity_query = _generation_normalized(roman_generation(query))
     compact = _compact(identity_query)
     tokens = _tokens(identity_query)
     if len(query) < 2:
@@ -402,6 +404,17 @@ def lookup_shop_models(text: str) -> ModelLookup:
             continue
         extra = len(have - wanted)
         scored.append((extra, card.product))
+    if not scored:
+        # "3D Monarch LE": the listing title omits the mechanism its specs publish.
+        dims = {token for token in wanted if re.fullmatch(r"[2-5]d", token)}
+        rest = wanted - dims
+        if dims and rest and not rest <= _MECH_TOKENS:
+            scored = [
+                (len(set(card.tokens) - rest), card.product)
+                for card in cards
+                if rest <= set(card.tokens)
+                and dims <= set(re.findall(r"[2-5]d", (card.product.massage_mechanism or "").lower()))
+            ]
     if not scored:
         # Correct one missing/replaced/transposed letter only when each word
         # has a unique catalog spelling. Extra words ("with", "flexible") do

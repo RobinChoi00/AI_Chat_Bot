@@ -123,7 +123,10 @@ _LEASE_QUESTION_RE = re.compile(
 )
 _TECHNICAL_SERVICE_RE = re.compile(
     r"\b(?:tech(?:nical)?\s+(?:service|support)|warranty\s+service|repair\s+service)\b|"
-    r"\b(?:how|who|where)\b[^?!.;]{0,60}\b(?:service|repair)\s+(?:it|the\s+(?:chair|unit))\b",
+    r"\b(?:how|who|where)\b[^?!.;]{0,60}\b(?:service|repair)\s+(?:it|the\s+(?:chair|unit))\b|"
+    r"\baccess\s+to\s+(?:a\s+)?(?:local\s+)?(?:technicians?|service\s+techs?|repair\s+techs?)\b|"
+    r"\b(?:technicians?|service\s+techs?)\s+(?:in|near|for|available\s+(?:in|near))\s+"
+    r"(?:my|our|a|the|this)\s+(?:(?:remote|rural)\s+)?(?:area|region|town|zip(?:\s*code)?|location)\b",
     re.I,
 )
 _NEGATED_SERVICE_PREFIX_RE = re.compile(
@@ -298,6 +301,9 @@ _TOPIC_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         re.compile(
             r"("
             r"how\s+long\s+is\s+the\s+warranty|"
+            r"(?:what(?:'s|\s+is)|tell\s+me\s+about|explain)\s+(?:the\s+|your\s+)?warranty\b|"
+            r"\bwarranty\s+(?:on|for|of)\s+(?:the\s+|a\s+|this\s+|that\s+|an?\s+)?(?:osaki|titan|os[\s-]|pro|ai|jp|\d)|"
+            r"\bwarranty\s+(?:info(?:rmation)?|details|policy|terms)\b|"
             r"\bwarranty\b[^.!?;]{0,75}\bcover(?:s|ed)?\b|"
             r"\blabor\s+coverage\b|\byears?\s+(?:cover|include)\s+labor\b|"
             r"warranty\s+(?:length|period|term|coverage|cover|included|come)|"
@@ -346,7 +352,7 @@ _TOPIC_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         TOPIC_TRADE_IN,
         re.compile(
             r"("
-            r"trade[\s-]?ins?|"
+            r"trade[\s-]?ins?|trade\s+programs?|buy[\s-]*backs?\b|buy\s+back\s+(?:my|an?|older|old)\b|"
             r"trade\s+(?:in|my|an?)\s+(?:my\s+)?(?:old\s+)?(?:chair|one)|"
             r"buy\s+(?:my|an?)\s+old\s+chair|"
             r"haul\s+away\s+(?:my\s+)?old|"
@@ -366,6 +372,8 @@ _TOPIC_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"gift\s*wrap|gift\s+receipt|gift\s+card|hide\s+(?:the\s+)?price|"
             r"speak\s+spanish|in\s+spanish|espa[nñ]ol|puedo\s+comprar|"
             r"commercial\s+use|\bsalon\b|\bspa\s+use\b|wholesale|dealer\s+pric|"
+            r"(?:practitioner|medical\s+practice|clinic|chiropract\w*|physical\s+therap\w*|business|professional|bulk)\s+"
+            r"(?:pricing|price|discount|program|account)|"
             r"tax\s+exempt|resale\s+cert|"
             r"affiliate\s+program|influencer\s+program|referral\s+program|"
             r"become\s+an?\s+affiliate|"
@@ -398,6 +406,12 @@ _TOPIC_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"closer\s+or\s+further\s+from\s+a\s+wall|"
             r"sales\s+tax|how\s+much\s+tax|"
             r"made\s+in|country\s+of\s+origin|"
+            r"\bwhere\b[^.?!]{0,40}\b(?:made|manufactured|built|produced)\b|"
+            r"\bwho\s+(?:makes|manufactures|builds)\b|\bmanufacturer\b|\bmade\s+by\b|\binada\b|"
+            r"\belectricity\b|\bkwh\b|\bkilowatts?\b|\bwattage\b|\bwatts?\b|"
+            r"\b(?:power|energy)\s+(?:consumption|usage|draw|use)\b|\belectric(?:al)?\s+bill\b|"
+            r"\b(?:oil(?:ing)?|lubricat\w*|grease)\b[^.?!]{0,40}\b(?:chair|it|parts?|rollers?|mechanism)\b|"
+            r"\bmaintenance\b|\bmaintain\s+(?:the\s+|this\s+|my\s+)?(?:chair|it)\b|"
             r"how\s+long\s+(?:do\s+they|does\s+it|will\s+it)\s+last|lifespan|"
             r"p\.?\s*o\.?\s*box|po\s+box"
             r")",
@@ -469,6 +483,7 @@ _TOPIC_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"who\s+delivers|"
             r"takes?\s+(?:to\s+)?(?:ship|deliver|arrive)|"
             r"\bshipping\b|\bdelivery\b|"
+            r"\b(?:what\s+if|if)\s+(?:it|the\s+chair|my\s+chair)\s+(?:arrives|comes|is\s+delivered)\s+(?:damaged|broken)\b|"
             r"배송|택배"
             r")",
             re.IGNORECASE,
@@ -482,6 +497,8 @@ def detect_topic(text: str) -> Optional[str]:
     raw = (text or "").strip().replace("’", "'")
     if not raw or reports_owned_chair_problem(raw):
         return None
+    # "Made in Japan" is part of the JP-Nexus listing title, not an origin question.
+    raw = re.sub(r"\b(nexus(?:\s*4\s*d)?)\s+made\s+in\s+japan\b", r"\1", raw, flags=re.I)
     service_question = bool(next(_affirmative_matches(_TECHNICAL_SERVICE_RE, raw), None))
     if is_post_purchase(raw):
         # Owning one chair does not turn a question about another chair's
@@ -574,6 +591,16 @@ def detect_topic(text: str) -> Optional[str]:
     return None
 
 
+_MODEL_INDEPENDENT_LIMITS = frozenset(
+    {"origin", "maker", "power_use", "maintenance", "noise", "lifespan", "tax", "pobox", "outdoor"}
+)
+
+
+def is_model_independent_question(text: str) -> bool:
+    """The published answer is the same for every chair, so no model check is needed."""
+    return detect_topic(text) == TOPIC_LIMITS and _limits_kind(text) in _MODEL_INDEPENDENT_LIMITS
+
+
 def followup_topic(text: str, previous: Optional[str]) -> Optional[str]:
     """Carry a published-policy question across a short topical follow-up."""
     raw = (text or "").strip()
@@ -654,8 +681,29 @@ def _technical_service_answer(domain: str, message: str = "") -> str:
     )
 
 
-def _shipping_answer(domain: str) -> str:
+def _shipping_answer(domain: str, message: str = "") -> str:
     url = _policy_url(domain, "pages/shipping-handling")
+    raw = message or ""
+    timing = ("Standard **curbside** delivery currently takes **up to 2 weeks**, and **White Glove** "
+              "(brought inside and assembled) **up to 3 weeks**. The carrier contacts you with a delivery window.")
+    if re.search(r"\b(?:delay\w*|hold|postpone\w*|push\s+(?:it\s+)?back|reschedul\w*|out\s*of\s+town)\b", raw, re.I):
+        return (
+            "I can't hold or reschedule a shipment from this chat. Please ask Sales at **1-888-848-2630 ext. 2** "
+            f"whether your order can ship later.\n\nFor planning: {timing}\n\nFull details: {url}"
+        )
+    if re.search(r"\b(?:zip|postal)\b|\b\d{5}\b", raw, re.I) and re.search(
+        r"\b(?:estimat\w*|how\s+long|when|time|days?|arriv\w*|eta)\b", raw, re.I,
+    ):
+        return (
+            f"I can't calculate a delivery date for a specific ZIP code. {timing}\n\n"
+            f"Sales can check the timing for your ZIP code and model.\n\nFull details: {url}"
+        )
+    if re.search(r"\b(?:includ\w*|free|cost\w*|charge\w*|fees?|how\s+much)\b", raw, re.I):
+        return (
+            "Shipping cost depends on the model and your address, so I won't quote a dollar amount here. "
+            "Share your **ZIP code** and the model, and a specialist will confirm.\n\n"
+            f"{timing}\n\nFull details: {url}"
+        )
     return (
         "**Delivery — curbside or White Glove**\n\n"
         "- Standard **curbside** delivery currently takes **up to 2 weeks**.\n"
@@ -861,6 +909,8 @@ def _limits_kind(message: str) -> str:
         return "procurement"
     if re.search(
         r"commercial\s+use|\bsalon\b|\bspa\s+use\b|wholesale|dealer\s+pric|"
+        r"(?:practitioner|medical\s+practice|clinic|chiropract\w*|physical\s+therap\w*|business|professional|bulk)\s+"
+        r"(?:pricing|price|discount|program|account)|"
         r"tax\s+exempt|resale\s+cert",
         raw,
         re.I,
@@ -933,8 +983,21 @@ def _limits_kind(message: str) -> str:
         return "payments"
     if re.search(r"sales\s+tax|how\s+much\s+tax", raw, re.I):
         return "tax"
-    if re.search(r"made\s+in|country\s+of\s+origin", raw, re.I):
+    if re.search(
+        r"\belectricity\b|\bkwh\b|\bkilowatts?\b|\bwattage\b|\bwatts?\b|"
+        r"\b(?:power|energy)\s+(?:consumption|usage|draw|use)\b|\belectric(?:al)?\s+bill\b",
+        raw, re.I,
+    ):
+        return "power_use"
+    if re.search(r"\bwho\s+(?:makes|manufactures|builds)\b|\bmanufacturer\b|\bmade\s+by\b|\binada\b", raw, re.I):
+        return "maker"
+    if re.search(
+        r"made\s+in|country\s+of\s+origin|\bwhere\b[^.?!]{0,40}\b(?:made|manufactured|built|produced)\b",
+        raw, re.I,
+    ):
         return "origin"
+    if re.search(r"\b(?:oil(?:ing)?|lubricat\w*|grease|maintenance)\b|\bmaintain\s+(?:the\s+|this\s+|my\s+)?(?:chair|it)\b", raw, re.I):
+        return "maintenance"
     if re.search(
         r"how\s+long\s+(?:do\s+they|does\s+it|will\s+it)\s+last|\blifespan\b",
         raw,
@@ -1122,6 +1185,27 @@ def _limits_answer(domain: str, message: str = "") -> str:
             "A specialist can pull that from the carton or spec sheet — share "
             "your **email** and the model."
         )
+    if kind == "maker":
+        return (
+            "I don't have a published **manufacturer or factory** line for individual models, "
+            "and I can't confirm a connection to another brand from this chat.\n\n"
+            "A specialist can answer that — share your **email** and the model."
+        )
+    if kind == "power_use":
+        return (
+            "I don't have a published **wattage or power-use** figure for these chairs, so I won't "
+            "estimate electricity use or cost.\n\n"
+            "The user manual for your exact model at [otasupport.com](https://www.otasupport.com) is "
+            "the place to check its rated power, or a specialist can confirm it for a specific model."
+        )
+    if kind == "maintenance":
+        return (
+            "I don't have a published maintenance schedule I can quote, and I won't suggest oiling "
+            "or opening the chair.\n\n"
+            "Your model's manual at [otasupport.com](https://www.otasupport.com) is the reference for "
+            "care and cleaning. For anything beyond cleaning, ask the Warranty team first at "
+            "**1-888-848-2630 ext. 3**."
+        )
     if kind == "lifespan":
         return (
             "I don't have a published **lifespan in years** I can quote. "
@@ -1203,4 +1287,6 @@ def policy_answer(topic: str, domain: str = "", message: str = "") -> Optional[s
         return _white_glove_answer(domain, message=message)
     if topic == TOPIC_TECHNICAL_SERVICE:
         return _technical_service_answer(domain, message=message)
+    if topic == TOPIC_SHIPPING:
+        return _shipping_answer(domain, message=message)
     return builder(domain)

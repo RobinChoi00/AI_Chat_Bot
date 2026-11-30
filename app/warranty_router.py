@@ -1517,6 +1517,7 @@ def _is_bare_opening_human_request(row, message: str, reason: str) -> bool:
 
 
 def _opening_human_contact_payload(engine, session_id: str, ticket_id: str, domain: str) -> Dict[str, Any]:
+    from config import SUPPORT_BUSINESS_HOURS, WARRANTY_BUSINESS_HOURS  # noqa: WPS433
     from warranty_scope import department_phone_directory  # noqa: WPS433
 
     ticket = engine.get_ticket(ticket_id)
@@ -1527,6 +1528,7 @@ def _opening_human_contact_payload(engine, session_id: str, ticket_id: str, doma
         "I can share the support numbers here. This chat has not opened a warranty "
         "case or queued a callback.\n\n"
         f"{department_phone_directory()}\n\n"
+        f"Phone hours: Sales {SUPPORT_BUSINESS_HOURS}; Warranty {WARRANTY_BUSINESS_HOURS}.\n\n"
         "If this is setup, delivery, or a chair malfunction, describe the issue here "
         "and we can continue — or call the number above."
     )

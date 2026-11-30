@@ -15,6 +15,7 @@ logger = logging.getLogger(__name__)
 _NEGATED = re.compile(r"\b(?:don't|do not|didn't|did not|never|not)\s+(?:(?:want|need|wish)\s+(?:to\s+)?)?$|\bno\s+(?:(?:quiero|necesito|deseo)\s+)?$", re.I)
 _CANCEL = re.compile(r"\b(?:cancel(?:ling|led|lation)?|refund|return)\b|취소|환불|반품|\b(?:cancelar|cancele|cancelaci[oó]n|reembolso|devolver(?:la|lo)?)\b", re.I)
 _ORDER = re.compile(r"\b(?:my|our|the|this|that|an|existing)\s+(?:order|purchase|(?:delivered|ordered)\s+chair)|\border\s*(?:#|number\s*)?\d+\b|\b(?:already|previously)\s+(?:ordered|purchased|bought)\b|주문|\b(?:mi|el|la|este|ese)\s+(?:pedido|silla|sill[oó]n|chair)\b", re.I)
+_ORDER_HELP = re.compile(r"\b(?:help\s+(?:with|on)|call|contact|speak|talk|reach|questions?\s+(?:about|on|regarding)|issue\s+with|problem\s+with|who)\b", re.I)
 _STATUS = re.compile(r"\b(?:where|tracking|track|status|update|progress|late|delayed|hasn't arrived|has not arrived|not arrived|not delivered|not\s+(?:yet\s+)?(?:here|shipped)|when|shipping|shipment|in transit)\b|어디|조회|배송|도착|\b(?:d[oó]nde|seguimiento|estado|tarde|retrasado|llegado|llega)\b", re.I)
 _SHORT_FOLLOWUP = re.compile(r"^(?:(?:my\s+)?(?:order\s+)?(?:email|e-mail|number)\s*(?:is|:)\s*)?[^\s@]+@[^\s@]+\.[^\s@]+[.!?]?\s*$|^\d{4,20}[.!?]?\s*$|^(?:where is it|what about it|any update|what happens next)[.!?]?\s*$", re.I)
 _CHECKOUT_CONTACT = re.compile(r'\b(?:checkout|purchase|order)\b|주문|결제|\b(?:pedido|compra)\b', re.I)
@@ -249,6 +250,22 @@ def maybe_sales_support_reply(message: str, prefs: dict | None, *, domain: str):
     ))
     is_cancel = bool(refund_followup or cancellation and not negated_cancel and (bool(_ORDER.search(route_text)) or contextual_cancel))
     is_status = bool(_ORDER.search(route_text) and _STATUS.search(route_text) or known_order_context and _SHORT_FOLLOWUP.fullmatch(text) or checkout_contact)
+    order_help = bool(not is_cancel and not is_status and not order_change_followup and not contact_form
+                      and re.search(r"\b(?:my|our|this|that|existing)\s+(?:existing\s+)?order\b|\border\s+(?:i|we)\s+(?:placed|made)\b", route_text, re.I)
+                      and _ORDER_HELP.search(route_text)
+                      and not re.search(r"\b(?:before\s+(?:i|we)\s+(?:place|order)|placing|want\s+to\s+(?:place|order)|new\s+order)\b", route_text, re.I)
+                      and not re.search(r"\b(?:damag\w*|broken|defect\w*|missing|not\s+working|stopped|error|nois\w*|leak\w*|torn|ripped|scratch\w*|dent\w*|crack\w*)\b", route_text, re.I))
+    if order_help and language == 'en':
+        from config import SUPPORT_BUSINESS_HOURS
+
+        return SalesReply(
+            reply=("For help with an order you've already placed, please contact **Sales at +1-888-848-2630 ext. 2** "
+                   f"({SUPPORT_BUSINESS_HOURS}) with your order number and checkout email. "
+                   "I can't look up or change orders from this chat."),
+            intent='order_status', handoff=True, handoff_reason='order_status',
+            tools_used=['support.order_route'], flow_stage='handoff',
+            prefs_patch={'sales_support_topic': 'order_status'},
+            quick_replies=[QuickReply(label='Talk to sales', payload='human:confirm')])
     if not is_cancel and not is_status and not order_change_followup:
         return None
     invoice_request = bool(known_order_context and re.search(r'\b(?:invoice|receipt)\b', route_text, re.I))

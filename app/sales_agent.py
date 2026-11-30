@@ -83,7 +83,7 @@ from sales_cta import (
     showroom_window_label,
 )
 from sales_shopify_stock import LiveStockSnapshot, fetch_live_stock, fetch_stock_many, stock_badge
-from sales_height import feet, height_guidance, is_xl_line, needs_xl_line, saved_heights
+from sales_height import feet, height_guidance, height_note, is_xl_line, needs_xl_line, saved_heights
 from sales_spec_index import (
     doorway_inches_for_model,
     doorway_ok,
@@ -116,6 +116,9 @@ from sales_intent import (
     warranty_submit_offer_message,
     warranty_submit_saved_message,
     looks_like_price_gap,
+    _RETAILERS,
+    looks_like_price_match,
+    seen_price_mention,
 )
 from sales_intent_fallback import named_model_in_text, resolve_unclear, revise_recommend
 from sales_policy import (
@@ -555,6 +558,11 @@ def _model_confirm_needed(
         INTENT_PREPURCHASE_POLICY,
     } and not looks_like_color_question(message or ""):
         return None
+    if intent_label == INTENT_PREPURCHASE_POLICY:
+        from sales_policy import is_model_independent_question
+
+        if is_model_independent_question(message or ""):
+            return None
     match = _guess_model_match(message or "")
     if match is None or match.confidence != "low":
         return None
@@ -705,16 +713,10 @@ def _ask_question_before_human() -> SalesReply:
     )
 
 
-def _shopping_facts_lines() -> list[str]:
-    return [
-        "- **Shipping:** up to **2 weeks** curbside, **3 weeks** White Glove. "
-        "Published basic White Glove fee is **$275**; extras can apply.",
-        "- **Returns:** 30 days from delivery; you pay shipping both ways; "
-        "White Glove fee is not refundable.",
-        "- **Financing:** Affirm at checkout (I won't quote a rate).",
-        "- **Hawaii / Alaska:** we ship, you pay freight (quoted per model and zip).",
-        "- **Guam:** we don't ship.",
-    ]
+_WARRANTY_FAULT_WORDS_RE = re.compile(
+    r"\b(?:broken|broke|won'?t|not\s+working|stopped|error|defect\w*|damaged|stuck|noise|leak\w*|torn|ripped)\b",
+    re.I,
+)
 
 
 def _direct_shopper_reply(message: str) -> Optional[SalesReply]:
@@ -732,6 +734,25 @@ def _direct_shopper_reply(message: str) -> Optional[SalesReply]:
             intent=INTENT_PREPURCHASE_POLICY,
             quick_replies=human,
             tools_used=["policy.medical_necessity"],
+            flow_stage="policy",
+        )
+    if (
+        re.search(r"\bregist(?:er|ered|ering|ration)\b", raw, re.I)
+        and re.search(r"\b(?:warranty|product|chair|purchase)\b", raw, re.I)
+        and not _WARRANTY_FAULT_WORDS_RE.search(raw)
+    ):
+        from sales_followups import WARRANTY_PHONE
+        return SalesReply(
+            reply=(
+                "I can't register a chair from this chat, and I won't guess at a registration rule. "
+                "The published warranty requires **proof of purchase** for any claim, so keep your receipt "
+                "or order confirmation.\n\n"
+                f"To ask whether your purchase also needs a registration, call the Warranty team at **{WARRANTY_PHONE}** "
+                "(Mon–Fri, 10:00 AM–6:00 PM CST) or email **service@osakititan.com** with your model and order number."
+            ),
+            intent=INTENT_PREPURCHASE_POLICY,
+            quick_replies=human,
+            tools_used=["policy.warranty_registration"],
             flow_stage="policy",
         )
     if (
@@ -794,6 +815,171 @@ def _direct_shopper_reply(message: str) -> Optional[SalesReply]:
     return None
 
 
+_COVER_NOUN_RE = re.compile(
+    r"\b(?:a|the|this|that|standard|titan|osaki|chair|protective|massage\s+chair)\s+(?:slip\s*)?covers?\b|"
+    r"\b(?:slip\s*)?covers?\s+(?:for|from|that|to\s+fit)\b|\bslip\s*covers?\b",
+    re.I,
+)
+_COVER_WORDS_RE = re.compile(
+    r"\b(?:standard|titan|osaki|chair|protective|massage\s+chair)?\s*(?:slip\s*)?covers?\b", re.I,
+)
+
+
+def _cover_accessory_reply(message: str, prefs: Optional[dict]) -> Optional[SalesReply]:
+    """Which cover to buy is an accessory-fit question, not a two-chair comparison."""
+    raw = message or ""
+    if not _COVER_NOUN_RE.search(raw) or re.search(r"\bwarrant\w*|\bcovered\b|\bcoverage\b", raw, re.I):
+        return None
+    if not re.search(r"\b(?:buy|pick|choose|which|need|want|get|order|fits?|compatible|work)\b", raw, re.I):
+        return None
+    covers = [p for p in (product_by_handle("massage-chair-cover"),
+                          product_by_handle("package-deal-cleaner-massage-chair-cover")) if p is not None]
+    if not covers:
+        return None
+    chair = _guess_model_from_text(_COVER_WORDS_RE.sub(" ", raw)) or _focus_product_from_prefs(prefs)
+    if chair is not None and chair.handle in {p.handle for p in covers}:
+        chair = None
+    names = " and ".join(f"**{p.display_name}**" for p in covers)
+    target = f"**{chair.display_name}**" if chair is not None else "your chair"
+    elsewhere = (" I also can't confirm that a cover sold on another site fits or is safe to use on the chair."
+                 if re.search(rf"\b(?:{_RETAILERS})\b|\bonline\b|\banother\s+(?:site|store)\b", raw, re.I) else "")
+    return SalesReply(
+        reply=(
+            f"The store lists {names}. I don't have a published fit list for covers, so I can't confirm "
+            f"which one fits {target}.{elsewhere} Sales can confirm the right cover before you order."
+        ),
+        intent=INTENT_SPECS,
+        quick_replies=[QuickReply(label="Talk to a human", payload="human")],
+        tools_used=["catalog.accessory_fit"],
+        products=[p.as_public_dict() for p in covers],
+        prefs_patch={"pending_primary": chair.display_name} if chair is not None else None,
+        flow_stage="specs",
+    )
+
+
+_CONDITION_RE = re.compile(
+    r"\b(?:arthritis|sciatica|scoliosis|fibromyalgia|neuropathy|stenosis|osteoporosis|"
+    r"(?:herniated|bulging|degenerative)\s+discs?|(?:back|neck|chronic)\s+pain)\b",
+    re.I,
+)
+_CONDITION_FEATURE_RE = re.compile(
+    r"\b(?:features?|help(?:s|ful)?|best|good|benefit\w*|difference|work\s+for|suitable)\b", re.I,
+)
+
+
+def _condition_feature_reply(message: str, prefs: Optional[dict]) -> Optional[SalesReply]:
+    """A named chair plus a health condition: published features, no health claim."""
+    raw = message or ""
+    if not (_CONDITION_RE.search(raw) and _CONDITION_FEATURE_RE.search(raw)):
+        return None
+    product = _guess_model_from_text(raw) or _focus_product_from_prefs(prefs)
+    if product is None:
+        return None
+    lines = [
+        f"- **{label}**: {'Yes' if shown.strip().lower() == 'yes' else shown}"
+        for label, value in (("Mechanism", product.massage_mechanism), ("Track", product.track_type),
+                             ("Heating", product.heating), ("Zero gravity", product.zero_gravity))
+        if (shown := _spec_customer_value(value))
+    ]
+    condition = _CONDITION_RE.search(raw).group(0).lower()
+    body = "\n".join(lines) if lines else "- The back-related specs aren't published for this model."
+    return SalesReply(
+        reply=(
+            f"I can't say which feature would help with **{condition}** — please check with your doctor before using "
+            f"a massage chair for a medical condition. Here is what **{product.display_name}** publishes for the back:\n"
+            f"{body}\n\nA sales specialist can explain how these work, or you can try the chair in person at our showroom."
+        ),
+        intent=INTENT_SPECS,
+        quick_replies=[QuickReply(label=f"Specs for {product.display_name}", payload=f"specs:{product.handle}"),
+                       QuickReply(label="Visit showroom", payload="cta:showroom"),
+                       QuickReply(label="Talk to a human", payload="human")],
+        tools_used=["catalog.resolve_product", "policy.medical_scope"],
+        products=[product.as_public_dict()],
+        prefs_patch={"pending_primary": product.display_name},
+        flow_stage="specs",
+    )
+
+
+_SAME_COMPANY_RE = re.compile(
+    r"\bsame\s+(?:company|business|store|owner|people)\b|"
+    r"\b(?:affiliated|associated|connected|related)\s+(?:with|to)\b|\bpart\s+of\s+(?:the\s+same|your)\b|"
+    r"\b(?:legit(?:imate)?|official|real)\s+(?:site|store|website|seller)\b",
+    re.I,
+)
+_SITE_RE = re.compile(r"\b(?:https?://)?(?:www\.)?([a-z0-9-]+\.(?:com|net|org|shop|store|us|co))\b", re.I)
+_CONTACT_INFO_RE = re.compile(
+    r"\bwhat(?:'s|\s+is)\s+(?:your|the)\s+(?:e-?mail(?:\s+address)?|phone(?:\s+number)?|(?:contact\s+)?number|"
+    r"contact(?:\s+info(?:rmation)?)?)\b|\b(?:your|an?)\s+e-?mail\s+address\b|"
+    r"\bhow\s+(?:can|do)\s+i\s+(?:contact|reach|email|e-mail)\s+(?:you|sales|someone|your\s+team)\b|"
+    r"\bcontact\s+(?:info|information|details)\b",
+    re.I,
+)
+
+
+def _company_contact_reply(message: str, *, domain: str) -> Optional[SalesReply]:
+    """Store identity and contact questions get the published contact, not the menu."""
+    from store_config import SUPPORTED_STOREFRONT_DOMAINS, normalize_storefront_domain
+    from warranty_scope import support_contact
+
+    raw = message or ""
+    human = [QuickReply(label="Talk to a human", payload="human")]
+    site = _SITE_RE.search(raw)
+    if site and _SAME_COMPANY_RE.search(raw):
+        host = normalize_storefront_domain(site.group(1))
+        if host in SUPPORTED_STOREFRONT_DOMAINS:
+            names = [f"**{name}**" for name in ("osakiusa.com", "titanchair.com", "osakimassagechair.com") if name != host]
+            others = ", ".join(names[:-1]) + " and " + names[-1]
+            reply = (f"Yes — **{host}** is one of our storefronts, along with {others}. "
+                     "They share the same warranty service team (**1-888-848-2630 ext. 3**). "
+                     "For an order, contact the store you ordered from.")
+        else:
+            reply = (f"I can't verify **{host}**. Our storefronts are **osakiusa.com**, **titanchair.com** and "
+                     "**osakimassagechair.com**. A sales specialist can confirm whether another site is an authorized seller.")
+        return SalesReply(reply=reply, intent=INTENT_PREPURCHASE_POLICY, quick_replies=human,
+                          tools_used=["policy.storefront_identity"])
+    if _CONTACT_INFO_RE.search(raw):
+        sales = support_contact("sales", domain)
+        warranty = support_contact("warranty", domain)
+        sales_email = f"**{sales['email']}** · " if sales.get("email") else ""
+        return SalesReply(
+            reply=(
+                f"- **Sales (shopping and orders):** {sales_email}**{sales['phone']}** ({sales['hours']})\n"
+                f"- **Warranty and repairs:** **{warranty.get('email', '')}** · **{warranty['phone']}** ({warranty['hours']})"
+            ),
+            intent=INTENT_PREPURCHASE_POLICY, quick_replies=human, tools_used=["policy.contact"],
+        )
+    return None
+
+
+def _cart_color_report_reply(message: str, prefs: Optional[dict]) -> Optional[SalesReply]:
+    """The shopper saw fewer colors at checkout than the one they asked for."""
+    from sales_catalog import parse_all_colors
+
+    raw = message or ""
+    if not (re.search(r"\b(?:cart|card|checkout|product\s+page|page|site|website|options?)\b", raw, re.I)
+            and re.search(r"\b(?:only|just)\b", raw, re.I)):
+        return None
+    shown = parse_all_colors(raw)
+    wanted = parse_asked_color(str((prefs or {}).get("last_shopper_question") or ""))
+    product = _guess_model_from_text(raw) or _focus_product_from_prefs(prefs)
+    if not shown or not wanted or wanted in shown or product is None:
+        return None
+    return SalesReply(
+        reply=(
+            f"Thanks for checking. If the cart only offers **{' and '.join(shown)}** for **{product.display_name}**, "
+            f"then **{wanted}** isn't available to order right now, even though it appears among the listed colors. "
+            f"A sales specialist can check whether {wanted} is expected back."
+        ),
+        intent=INTENT_STOCK,
+        quick_replies=[QuickReply(label="Check the price", payload=f"price:{product.handle}"),
+                       QuickReply(label="Talk to a human", payload="human")],
+        tools_used=["catalog.color_checkout_report"],
+        products=[product.as_public_dict()],
+        prefs_patch={"pending_primary": product.display_name},
+        flow_stage="stock",
+    )
+
+
 def _named_compare_pair(message: str) -> bool:
     """True when the shopper named two chairs, even without the word compare."""
     pair = split_compare_terms(_normalize_orion_model_name(message))
@@ -818,27 +1004,35 @@ def _discount_facts_reply(message: str, prefs: Optional[dict], *, domain: str) -
         named = ((prefs or {}).get("pending_primary") or "").strip()
         if named:
             product = resolve_product(named)
-    lines = [
-        "I can't quote a **discount, coupon, or sale price** here — a "
-        "specialist has to do that.\n",
-    ]
-    if looks_like_price_gap(message or ""):
-        lines.append(
-            "That listing is often a **different chair model** than the one on "
-            "this site, so the prices will not line up. I can confirm our "
-            "published storefront price.\n"
-        )
-    lines.append("Here is everything I *can* confirm now:")
+    price_match = looks_like_price_match(message or "")
+    seen = seen_price_mention(message or "")
+    if price_match or seen:
+        lines = ["I can't approve a **price match** or change a price in chat. A sales specialist reviews those requests."]
+    else:
+        lines = ["I can't quote a **discount, coupon, or sale price** here — a specialist has to do that."]
     if product is not None:
         snap = fetch_live_stock(product.handle, domain=domain)
         lines.append(
-            f"\n**{product.display_name}** — {_fmt_live_price(snap, product.price_usd)} "
-            f"({stock_badge(snap)})"
+            f"Our current storefront price for **{product.display_name}** is "
+            f"{_fmt_live_price(snap, product.price_usd)} ({stock_badge(snap)})."
         )
-    lines.append("")
-    lines.extend(_shopping_facts_lines())
+    if looks_like_price_gap(message or ""):
+        lines.append(
+            "Listings at other stores are often a **different chair model** than the one on this site, "
+            "even when the name looks similar, so the prices may not line up. "
+            "Send the specialist the listing link so they can compare the exact model."
+        )
+    elif seen:
+        lines.append(
+            f"If our product page or cart shows **{seen}**, the checkout price is the one that applies. "
+            "If you saw it somewhere else, send the specialist the link so they can compare the exact model."
+        )
+    elif price_match:
+        lines.append("Send the specialist the **listing link** and the model name so they can compare the exact chair.")
+    else:
+        lines.append("If spreading the cost helps, **Affirm** financing is available at checkout (I won't quote a rate).")
     return SalesReply(
-        reply="\n".join(lines),
+        reply="\n\n".join(lines),
         intent=INTENT_DISCOUNT,
         handoff=False,
         quick_replies=[
@@ -846,19 +1040,26 @@ def _discount_facts_reply(message: str, prefs: Optional[dict], *, domain: str) -
             QuickReply(label="Check a price", payload="price"),
             QuickReply(label="Still connect me to sales", payload="human:confirm"),
         ],
-        tools_used=["human.complete", "policy.discount_facts"],
+        tools_used=["human.complete", "policy.price_match" if price_match or seen else "policy.discount_facts"],
         products=[product.as_public_dict()] if product is not None else [],
         flow_stage="menu",
     )
 
 
+_HUMAN_FOOTERS = (
+    ("policy.price_match", "Tap **Still connect me to sales** to have a specialist review that price."),
+    ("policy.discount_facts", "Tap **Still connect me to sales** if you'd like a specialist to check for an offer."),
+)
+
+
 def _attach_human_footer(inner: SalesReply) -> SalesReply:
     """Keep the real answer, then let the shopper dismiss or still connect."""
-    footer = (
-        "\n\n---\n"
+    tools = set(inner.tools_used or [])
+    specific = next((text for tool, text in _HUMAN_FOOTERS if tool in tools), None)
+    footer = "\n\n---\n" + (specific or (
         "If that covers it, you're set. Tap **Still connect me to sales** only "
         "for a discount, a freight quote, or an order you already placed."
-    )
+    ))
     inner.reply = (inner.reply or "").rstrip() + footer
     inner.handoff = False
     inner.handoff_reason = None
@@ -1067,10 +1268,13 @@ def _warranty_submit_capture_reply(email: str, prefs: Optional[dict]) -> SalesRe
 
 def _handoff_reply(intent: SalesIntent) -> SalesReply:
     if intent.label == INTENT_HUMAN:
+        from config import SUPPORT_BUSINESS_HOURS
+
         return SalesReply(
-            reply=("A sales specialist is requested. You don't need to repeat the question or details already in this chat. "
-                   "A team member has not yet confirmed they have joined. You can also call **+1-888-848-2630 ext. 2**. "
-                   "Sharing contact details for follow-up is optional."),
+            reply=("I've requested a sales specialist for you — you don't need to repeat the question or details "
+                   "already in this chat. A team member has not yet confirmed they have joined, so if you'd rather not "
+                   f"wait, call **+1-888-848-2630 ext. 2** ({SUPPORT_BUSINESS_HOURS}). "
+                   "Sharing contact details for a follow-up is optional."),
             intent=INTENT_HUMAN, handoff=True, handoff_reason=INTENT_HUMAN,
             quick_replies=[QuickReply(label='Share contact for follow-up', payload='lead:email'),
                            QuickReply(label='Continue chatting', payload='menu')],
@@ -1315,6 +1519,12 @@ def _stock_reply(
             "\n\nI don't have a confirmed lead time. Sales can check it for this configuration, "
             "delivery ZIP code and service (curbside or White Glove)."
         )
+    elif re.search(r"\brestock\w*|\bback\s+in\s+stock\b|\bwhen\b.{0,40}\b(?:available|back)\b", message or "", re.I) and \
+            "restock" not in reply.lower():
+        reply += (
+            "\n\nIncoming inventory isn't published, so I don't have a restock date. "
+            "A sales specialist can check whether it's expected back and when."
+        )
     extra, close_quick, close_patch = _product_closeout(product, domain=domain)
     return SalesReply(
         reply=reply + extra,
@@ -1546,6 +1756,23 @@ def _doorway_fit_reply(
             prefs_patch=patch,
         )
 
+    if product is not None:
+        fit = lookup_fit_spec(product.display_name)
+        doors = [f"**{value:g} in** {label}" for value, label in (
+            (getattr(fit, "door_asm_in", None), "assembled"), (getattr(fit, "door_dis_in", None), "disassembled"),
+        ) if value is not None]
+        listed = (f"**{product.display_name}** lists a doorway clearance of {' and '.join(doors)}."
+                  if doors else f"I don't have a published doorway number for **{product.display_name}**.")
+        extra, close_quick, close_patch = _product_closeout(product, domain=domain)
+        return SalesReply(
+            reply=(f"{listed} What's the narrowest doorway width on the delivery path? "
+                   "I'll check it against those figures." + extra),
+            intent=INTENT_SPECS,
+            quick_replies=[*close_quick, QuickReply(label="Talk to a human", payload="human")],
+            tools_used=["catalog.doorway"],
+            products=[product.as_public_dict()],
+            prefs_patch={**close_patch, "recommend_prefs": rec},
+        )
     inch_bit = f"**{inches:g}\"** " if inches is not None else ""
     return SalesReply(
         reply=(
@@ -1600,7 +1827,7 @@ def _specs_reply(
 ) -> SalesReply:
     product = _resolve_focus_product(message, prefs)
     if product is None:
-        education = _feature_education_reply(message)
+        education = _feature_education_reply(message) or _general_attribute_reply(message)
         if education is not None:
             return education
     if product is None:
@@ -1634,7 +1861,8 @@ def _specs_reply(
 
     if re.search(r"\b(?:how\s+heavy|chair\s+weigh|chair\s+weight|weight\s+of\s+(?:the\s+)?chair)\b", message or "", re.I):
         lines.append("The chair's own weight is not verified in this catalog. Maximum user weight is a different specification; a specialist can confirm shipping and chair weight for this exact model.")
-    if re.search(r"\b(?:min(?:imum)?|max(?:imum)?|supported|user)\b.{0,25}\bheight\b|\bheight\s+(?:range|limit)\b", message or "", re.I):
+    if re.search(r"\b(?:min(?:imum)?|max(?:imum)?|supported|user)\b.{0,25}\bheight\b|\bheight\s+(?:range|limit)\b|"
+                 r"\bwhat\s+height\b|\bheight\b.{0,30}\baccommodat\w*", message or "", re.I):
         heights = saved_heights((prefs or {}).get("recommend_prefs") or {})
         lines.append(
             "A height range for this exact model is not published. Our standard chairs are designed for users 5'0\"–6'2\" "
@@ -2992,11 +3220,18 @@ def _recommend_reply(
     before_defaults = dict(merged)
     awaiting = bool((prefs or {}).get("awaiting_recommend"))
     height_just_set = False
+    bare_weight = None
     if awaiting and not merged.get("height"):
         answered_height = height_from_shopper_answer(message or "")
         if answered_height:
             merged["height"] = answered_height
             height_just_set = True
+        else:
+            # A bare "225" at the height step is a body weight, not a height.
+            bare = re.fullmatch(r"\s*(\d{2,3})\s*[.!]?\s*", message or "")
+            if bare and 80 <= int(bare.group(1)) <= 500:
+                bare_weight = int(bare.group(1))
+                merged = merge_prefs_from_hints(merged, weight_lb=bare_weight)
     if (
         awaiting
         and merged.get("height")
@@ -3040,7 +3275,17 @@ def _recommend_reply(
 
     missing = missing_ask(merged)
     if missing:
-        return _clarify_recommend(missing[0], merged)
+        clarify = _clarify_recommend(missing[0], merged)
+        if bare_weight and missing[0] == "height":
+            clarify.reply = f"Got it — I've noted **{bare_weight} lb** as the user weight. " + clarify.reply
+        elif missing[0] != "height" and len(saved_heights(merged)) > 1 and clarify.intent == INTENT_RECOMMEND:
+            note = (height_note(merged) or "").removeprefix("Height: ")
+            weight = merged.get("weight_lb")
+            cap = (f" I'll only show chairs whose published weight capacity covers **{float(weight):g} lb**."
+                   if weight else "")
+            if note:
+                clarify.reply = f"{note[:1].upper()}{note[1:]}{cap}\n\n{clarify.reply}"
+        return clarify
 
     tiered = _tiered_case_recommend_reply(
         merged,
@@ -3845,6 +4090,30 @@ def _feature_education_reply(message: str) -> Optional[SalesReply]:
                                      QuickReply(label="Talk to a human", payload="human")])
 
 
+def _general_attribute_reply(message: str) -> Optional[SalesReply]:
+    """Answer a no-model attribute question with what is and isn't published."""
+    from sales_catalog import asks_unpublished_attribute
+    from sales_height import STANDARD_RANGE, XL_RANGE
+
+    raw = message or ""
+    if re.search(r"\b(?:leather|upholstery|material|fabric)\b", raw, re.I):
+        copy = ("Upholstery material isn't a published spec line in this catalog, so I won't say whether a chair "
+                "is leather or synthetic. Tell me the model you're looking at, and Sales can confirm its cover material.")
+    elif re.search(r"\bwhat\s+height\b|\bheight\b.{0,30}\baccommodat\w*|\b(?:max(?:imum)?|min(?:imum)?|user)\s+height\b", raw, re.I):
+        copy = (f"Our standard chairs are designed for users **{STANDARD_RANGE}** and our XL line for **{XL_RANGE}**. "
+                "Model-specific height limits aren't published. Which model are you looking at? I'll tell you which line it's in.")
+    elif asks_unpublished_attribute(raw):
+        copy = ("Seat depth, seat height, footrest style and removable arms aren't published spec fields, so I won't "
+                "estimate them. Which model are you looking at? I can share its published doorway and fit numbers, "
+                "and Sales can confirm the rest.")
+    else:
+        return None
+    return SalesReply(reply=copy, intent=INTENT_SPECS, tools_used=["catalog.unpublished_attribute"],
+                      quick_replies=[QuickReply(label="See all models", payload="list"),
+                                     QuickReply(label="Talk to a human", payload="human")],
+                      prefs_patch={"pending_attribute_question": raw})
+
+
 def _intensity_reply(message: str, prefs: Optional[dict] = None) -> SalesReply:
     product = _resolve_focus_product(message, prefs)
     if product is not None:
@@ -4191,9 +4460,13 @@ def _prepurchase_policy_reply(message: str, *, domain: str, topic: Optional[str]
     )
 
 
-def _unclear_reply(prefs: Optional[dict] = None) -> SalesReply:
+def _unclear_reply(prefs: Optional[dict] = None, *, message: str = "") -> SalesReply:
     """Generic menu, or a reminder of what this conversation is already about."""
     data = prefs or {}
+    asked = bool(re.search(
+        r"\?\s*$|^\s*(?:can|could|do|does|did|is|are|will|would|what|which|how|why|where|when|who)\b\s+\S+\s+\S+",
+        message or "", re.I,
+    ))
     from sales_context import _pair_from_prefs
 
     pair = _pair_from_prefs(data) if data.get("last_rateable_intent") == "compare" else None
@@ -4212,9 +4485,11 @@ def _unclear_reply(prefs: Optional[dict] = None) -> SalesReply:
         names = " and ".join(f"**{product.display_name}**" for product in focus[:3])
         lead = "We're comparing" if pair else "We're looking at"
         saved = f" with your saved limits ({', '.join(limits)})" if limits else ""
+        opener = ("I don't have a published answer for that, so I won't guess — a specialist can check it."
+                  if asked else "I didn't catch what you'd like next.")
         return SalesReply(
             reply=(
-                f"I didn't catch what you'd like next. {lead} {names}{saved}. "
+                f"{opener} {lead} {names}{saved}. "
                 "You can ask about price, doorway width, capacity or a feature, ask for a new recommendation, "
                 "or type *start over*."
             ),
@@ -4222,6 +4497,15 @@ def _unclear_reply(prefs: Optional[dict] = None) -> SalesReply:
             quick_replies=[QuickReply(label=product.display_name, payload=f"specs:{product.handle}") for product in focus[:3]]
             + [QuickReply(label="Talk to a human", payload="human")],
             tools_used=["conversation.product_context"],
+        )
+    if asked:
+        return SalesReply(
+            reply=(
+                "I don't have a published answer for that, so I won't guess. A specialist can check it, "
+                "or I can help with a recommendation, a price, specs, stock or shipping."
+            ),
+            intent=INTENT_UNCLEAR,
+            quick_replies=_menu_quick_replies(),
         )
     return SalesReply(
         reply=(
@@ -5155,6 +5439,11 @@ def _answer_specific_shopper_request(message: str, prefs: Optional[dict], *, dom
     intent = classify(message)
     if intent.label in HANDOFF_INTENTS - {'eta_shipping', 'warranty_redirect', 'parts_technician', 'discount'}:
         return None
+    if intent.label not in HANDOFF_INTENTS:
+        cover = (_cover_accessory_reply(message, data) or _cart_color_report_reply(message, data)
+                 or _condition_feature_reply(message, data))
+        if cover is not None:
+            return cover
     parts = replacement_parts_answer(message, continuing_parts=data.get('technical_support_topic') == 'parts_technician')
     if parts is not None:
         offer = _warranty_submit_offer_reply('parts_technician', prior=parts)
@@ -5315,6 +5604,12 @@ def _respond_turn(
         )
         if early_confirm is not None:
             return _remember_question(_finalize_flow_stage(early_confirm), message, payload)
+        pending_attr = str((prefs or {}).get("pending_attribute_question") or "")
+        named_for_attr = _guess_model_from_text(message) if pending_attr and len(message.split()) <= 6 else None
+        if named_for_attr is not None:
+            answer = _specs_reply(f"{pending_attr} {named_for_attr.display_name}", domain=domain, prefs=prefs)
+            answer.prefs_patch = {**(answer.prefs_patch or {}), "pending_attribute_question": ""}
+            return _remember_question(_finalize_flow_stage(answer), message, payload)
         specific = _answer_specific_shopper_request(message, prefs, domain=domain)
         if specific is not None:
             if not before_handoff and (prefs or {}).get('awaiting_pre_human_question'):
@@ -5534,7 +5829,7 @@ def _respond_turn(
             )
 
     if not payload:
-        direct = _direct_shopper_reply(message or "")
+        direct = _direct_shopper_reply(message or "") or _company_contact_reply(message or "", domain=domain)
         if direct is not None:
             return _remember_question(_finalize_flow_stage(direct), message, payload)
 
@@ -5550,6 +5845,14 @@ def _respond_turn(
         revised = revise_recommend(intent, message or "")
         if revised is not None:
             intent = revised
+
+    if (
+        not payload
+        and intent.label in {INTENT_UNCLEAR, INTENT_PRICE}
+        and seen_price_mention(message or "")
+        and (_guess_model_from_text(message or "") is not None or str((prefs or {}).get("pending_primary") or "").strip())
+    ):
+        intent = SalesIntent(label=INTENT_DISCOUNT, confidence="high", handoff=True, matched_terms=("seen price",))
 
     if not payload and intent.label in {INTENT_SPECS, INTENT_UNCLEAR} and _named_compare_pair(message or ""):
         return _remember_question(
@@ -5849,7 +6152,7 @@ def _respond_turn(
         )
 
     return _remember_question(
-        _finalize_flow_stage(_unclear_reply(prefs)), message, payload
+        _finalize_flow_stage(_unclear_reply(prefs, message=message or "")), message, payload
     )
 
 
@@ -5996,6 +6299,8 @@ def respond(message: str, *, payload: Optional[str] = None,
     patch = {**captured, **reset, **owner_purchase_patch, **(result.prefs_patch or {})}
     if data.get('last_policy_topic') and result.intent not in {INTENT_PREPURCHASE_POLICY, INTENT_UNCLEAR}:
         patch['last_policy_topic'] = ''
+    if data.get('pending_attribute_question') and 'pending_attribute_question' not in (result.prefs_patch or {}):
+        patch['pending_attribute_question'] = ''
     if data.get('technical_support_topic') and result.intent not in {'warranty_redirect', 'parts_technician', INTENT_UNCLEAR}:
         patch['technical_support_topic'] = ''
     if data.get('sales_support_topic') and result.intent not in {'order_status', 'cancel_refund', 'order_change', INTENT_UNCLEAR}:

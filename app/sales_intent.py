@@ -153,6 +153,7 @@ _WARRANTY_REDIRECT_RE = re.compile(
     rf"(?:(?:is|are|was|were|has|have|keeps?|keep|got|got\s+stuck)\s+)?{_WARRANTY_DEFECT_VERBS}|"
     r"already\s+(?:bought|ordered|purchased|own(?:ed)?)|"
     r"delivered\s+(?:damaged|broken)|damaged\s+(?:on\s+)?arriv|missing\s+part|"
+    r"(?:arrived|came|showed\s+up)\s+(?:damaged|broken|cracked|dented)|"
     r"install(?:ation|ing)?\s+(?:help|problem|issue)|assembly\s+(?:help|problem)|"
     r"(?:need|want|send(?:\s+me)?|email\s+me)\s+(?:a\s+|the\s+)?(?:user\s+)?manual|"
     r"\buser\s+manual\b|"
@@ -226,7 +227,10 @@ _DISCOUNT_RE = re.compile(
     r"any\s+(?:deal|deals|sale|sales|offer|offers)|"
     r"on\s+sale|clearance|"
     r"can\s+you\s+(?:do\s+)?(?:any\s+)?better|"
-    r"best\s+price|lower\s+price|price\s+match|match\s+(?:a\s+)?price|"
+    r"best\s+price|lower\s+price|price[\s-]*match(?:es|ed|ing)?|"
+    r"match\s+(?:(?:a|the|that|this|their|its|competitor'?s?|other|lower)\s+)?(?:price|deal|offer)s?|"
+    r"(?:beat|honou?r)\s+(?:(?:a|the|that|this|their)\s+)?(?:price|deal|offer)s?|"
+    r"(?:lowest\s+)?price\s+guarantee|"
     r"can\s+i\s+get\s+(?:it\s+)?cheaper|"
     r"financing|monthly\s+payment|payment\s+plan|"
     r"할인|쿠폰|프로모"
@@ -236,13 +240,20 @@ _DISCOUNT_RE = re.compile(
     re.IGNORECASE,
 )
 
+# "Target" and "best buy" are also everyday words; only the store forms count.
+_RETAILERS = (
+    r"costco|walmart|amazon|sam'?s\s+club|brook\s*stone|bestbuy|(?:at|on|from)\s+best\s+buy|"
+    r"wayfair|ebay|overstock|bed\s*ba(?:th|g)\s*(?:and|&|n)?\s*beyond|"
+    r"nebraska\s+furniture(?:\s+mart)?|home\s*depot|lowe'?s|bj'?s|sharper\s+image|qvc|hsn"
+)
+
 # Competitor / "why is this $1000 more" — never a recommend budget.
 _PRICE_GAP_RE = re.compile(
     r"("
-    r"\b(?:costco|walmart|amazon|sam'?s\s+club)\b.{0,64}"
-    r"\b(?:cheaper|expensive|price|priced|discount|deal|coupon|different|\$)|"
+    rf"\b(?:{_RETAILERS})\b.{{0,64}}"
+    r"(?:\b(?:cheaper|expensive|price|priced|discount|deal|coupon|different)|\$\s*\d)|"
     r"\b(?:cheaper|expensive|price|priced|discount|deal|coupon|different|\$\s*\d).{0,64}"
-    r"\b(?:costco|walmart|amazon|sam'?s\s+club|here|your\s+(?:site|store|price)|website)\b|"
+    rf"\b(?:{_RETAILERS}|here|your\s+(?:site|store|price)|website)\b|"
     r"on\s+amazon|"
     r"amazon\.com|"
     r"amazon\s+site|"
@@ -350,7 +361,8 @@ _DIRECT_SPEC_QUESTION_RE = re.compile(
     r"\b(?:rollers?|heat(?:ing)?|airbags?|recline|capacity|dimensions?|weight|height|"
     r"wide|heavy|track|bluetooth|wifi|wi-fi|body\s+scann?(?:ing)?|colou?rs?|upholstery|leather|"
     r"app|voice\s+(?:control|commands?)|scann?(?:ing)?\s+(?:(?:my|your|the)\s+)?body|"
-    r"cover|slipcover|accessory|ottoman|aromodule)\b|"
+    r"cover|slipcover|accessory|ottoman|aromodule|seat\s+(?:depth|height|width|size)|"
+    r"(?:open|closed)[\s-]*toe|foot\s*rest|arm\s*rests?|arms?\s+(?:come\s+off|detach\w*|remov\w*)|material)\b|"
     r"\b(?:foot|calf)\s+rollers?\s+(?:on|for)\b|"
     r"\b(?:cover|slipcover|accessory|ottoman|aromodule)\b.{0,40}\b(?:fit|compatible|work)\b|"
     r"\b(?:fit|compatible|work)\b.{0,40}\b(?:cover|slipcover|accessory|ottoman|aromodule)\b",
@@ -370,6 +382,7 @@ _PRICE_RE = re.compile(
 _STOCK_RE = re.compile(
     r"\b("
     r"in\s+stock|out\s+of\s+stock|available|availability|backorder|back\s+order|"
+    r"restock(?:ed)?(?:\s+(?:date|eta|timing))?|"
     r"discontinued|still\s+made|still\s+sell(?:ing)?|"
     r"can\s+i\s+(?:buy|order)\s+(?:it|this|one)\s+(?:now|today)|"
     r"do\s+you\s+have\s+(?:it|this|one|the)\s+.*(?:in\s+stock|available)?|"
@@ -408,6 +421,8 @@ _COMPARE_RE = re.compile(
     r"\b("
     r"compare|comparison|difference(?:\s+between)?|vs\.?|versus|"
     r"which\s+is\s+better|better\s+than|"
+    r"(?:deciding|choosing|decide|choose|torn|debating|better|best)\s+between|"
+    r"which\s+(?:chair|one|model)\s+is\s+(?:the\s+)?better|which\s+is\s+the\s+better|"
     r"비교|차이"
     r")\b",
     re.IGNORECASE,
@@ -424,7 +439,10 @@ _SPECS_RE = re.compile(
     r"app\s+control|\bapp\b|voice\s+(?:control|commands?)|"
     r"scann?(?:ing)?\s+(?:(?:my|your|the)\s+)?body|"
     r"wi[\s-]?fi|body\s+scann?(?:ing)?|colou?rs?|leather|upholstery|"
-    r"cover|slipcover|accessory\s+fit|(?:ai\s+)?health\s*pro"
+    r"cover|slipcover|accessory\s+fit|(?:ai\s+)?health\s*pro|"
+    r"seat(?:ing)?\s+(?:depth|height|width|size|dimensions?|material)|(?:open|closed)[\s-]*toe|"
+    r"arm\s*rests?|arms?\s+(?:come\s+off|detach\w*|remov\w*)|material|"
+    r"what\s+height|(?:max(?:imum)?|min(?:imum)?|user)\s+height|height\b.{0,30}\baccommodat\w*"
     r")\b",
     re.IGNORECASE,
 )
@@ -578,6 +596,40 @@ def _requested_matches(pattern: re.Pattern, text: str) -> tuple[str, ...]:
 def looks_like_price_gap(text: str) -> bool:
     """True when the shopper is comparing our price to Costco/Amazon/etc."""
     return bool(_PRICE_GAP_RE.search(text or ""))
+
+
+_PRICE_MATCH_RE = re.compile(
+    r"\bprice[\s-]*match(?:es|ed|ing)?\b|"
+    r"\bmatch\s+(?:(?:a|the|that|this|their|its|competitor'?s?|other|lower)\s+)?(?:price|deal|offer)s?\b|"
+    r"\b(?:beat|honou?r)\s+(?:(?:a|the|that|this|their)\s+)?(?:price|deal|offer)s?\b|"
+    r"\bprice\s+guarantee\b",
+    re.I,
+)
+_RETAILER_RE = re.compile(rf"\b(?:{_RETAILERS})\b", re.I)
+_SEEN_PRICE_RE = re.compile(
+    r"\b(?:i\s+am|i'?m|we\s+are|we'?re)\s+(?:showing|seeing|getting|finding)\s+(?:it\s+(?:for|at)\s+)?\$\s*\d|"
+    r"\b(?:i|we)\s+(?:saw|see|found|find)\b[^.!?]{0,60}\b(?:for|at)\s+\$\s*\d|"
+    r"\b(?:it|cart|page|site|website|checkout|listing|ad)\s+(?:shows?|says|is\s+showing|lists?)\s+\$\s*\d|"
+    r"\b(?:is|are)\s+only\s+\$\s*\d",
+    re.I,
+)
+
+
+def looks_like_price_match(text: str) -> bool:
+    """A price-match request or a lower price seen somewhere else."""
+    raw = (text or "").replace("’", "'")
+    return bool(_PRICE_MATCH_RE.search(raw) or _RETAILER_RE.search(raw) and looks_like_price_gap(raw))
+
+
+def seen_price_mention(text: str) -> Optional[str]:
+    """The dollar amount a shopper says they saw, e.g. ``$2,799``."""
+    raw = (text or "").replace("’", "'")
+    if not (_SEEN_PRICE_RE.search(raw) or looks_like_price_match(raw)):
+        return None
+    amount = re.search(r"\$\s*(\d{1,2},?\d{3}|\d{3,5})(?:\.\d{2})?\b", raw)
+    if amount is None:
+        return None
+    return f"${int(amount.group(1).replace(',', '')):,}"
 
 
 _BARE_DOLLAR_TERM = re.compile(r"^\$?\s*\d[\d,]{2,5}$")
@@ -785,6 +837,9 @@ def classify(text: str) -> SalesIntent:
     price_hits = _matched(_PRICE_RE, raw)
     stock_hits = _matched(_STOCK_RE, raw)
     compare_hits = _matched(_COMPARE_RE, raw)
+    if compare_hits and re.search(r"\bmakes?\s+(?:the\s+most|a|any|much\s+of\s+a|a\s+big|the\s+biggest)\s+difference\b", raw, re.I) \
+            and not re.search(r"\bdifference\s+between\b|\bcompar\w*|\bvs\.?\b|\bversus\b|\bbetter\s+than\b", raw, re.I):
+        compare_hits = ()
     recommend_hits = _matched(_RECOMMEND_RE, raw)
     body_fit_hits = _matched(_BODY_FIT_RE, raw)
     intensity_hits = () if _ELECTRICAL_POWER_RE.search(raw) else _matched(_INTENSITY_RE, raw)
@@ -934,8 +989,8 @@ _SALES_DELIVERY_CONTACT = (
 )
 
 _AGENT_CONNECT = (
-    "A sales specialist is requested. A team member has not yet confirmed they have joined. "
-    "Please share your **email** if you want a follow-up attempt, or call **sales** now.\n\n"
+    "I've requested a sales specialist for you. A team member has not yet confirmed they have joined, "
+    "so share your **email** if you'd like a follow-up, or call **sales** now.\n\n"
     f"{_phone_directory()}"
 )
 
@@ -1002,8 +1057,8 @@ def handoff_message(intent: SalesIntent) -> Optional[str]:
         return _AGENT_CONNECT
     if label == INTENT_HUMAN:
         return (
-            "A sales specialist is requested. A team member has not yet confirmed they have joined. "
-            "Please share your **email** (and optionally a phone number), or call **sales** now.\n\n"
+            "I've requested a sales specialist for you. A team member has not yet confirmed they have joined, "
+            "so share your **email** (and optionally a phone number) if you'd like a follow-up, or call **sales** now.\n\n"
             f"{_phone_directory()}"
         )
     return None

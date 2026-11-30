@@ -427,9 +427,9 @@ def build_step_enrichment(
             turns=turns,
         )
     else:
-        model_display = (model_name or "your chair").strip()
+        model_display = f"your **{model_name.strip()}**" if (model_name or "").strip() else "your chair"
         summary = (
-            f"Based on what you've told us about your **{model_display}**, "
+            f"Based on what you've told us about {model_display}, "
             "here is a quick note before the next question."
         )
 

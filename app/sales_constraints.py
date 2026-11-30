@@ -362,6 +362,13 @@ def extract_constraints(text: str, previous: Mapping[str, str] | None = None) ->
         value = float(match.group(1)) * (2.20462 if unit.startswith(('kg', 'kilogram')) else 14 if unit in {'stone', 'st'} else 1)
         if 40 <= value <= 2200:
             weights.append((match.start(), value))
+    # "I'm 5'11 285" / "She's 5'9 and 165": a bare number right after a height is pounds.
+    for _, end, _ in heights:
+        bare = re.match(r"\s*(?:,|and|/|@|at|&)?\s*(\d{2,3})(?![\d'\"]|\.\d)"
+                        r"(?!\s*(?:in\b|inch|cm|ft\b|feet|years?|yrs?|y/?o\b|lbs?|pounds?|kgs?|kilograms?))", raw[end:], re.I)
+        if bare and 90 <= int(bare.group(1)) <= 500:
+            weights.append((end + bare.start(1), float(bare.group(1))))
+    weights.sort()
     if weights:
         users = _retain_person_measurements(raw, weights, out.get('user_weights_lb'))
         out['user_weights_lb'] = json.dumps(users, sort_keys=True, separators=(',', ':'))
