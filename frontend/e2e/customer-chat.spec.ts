@@ -109,8 +109,14 @@ class CustomerApi {
         return json({ recorded: true, email_saved: true, email_gate_status: "provided", skipped: false, privacy: this.privacy() });
       }
       if (action === "smart-start") {
+        const message = String(body.message || "");
+        if (/\b(?:order|deliver|tracking)\b/i.test(message)) {
+          this.ticket = makeTicket("delivery", "What delivery help do you need?", this.terminalReview);
+          this.conversation = [{ id: 1, role: "user", content: message }, { id: 2, role: "assistant", content: "What delivery help do you need?" }];
+          return json({ ...this.session(), assistant_message: "What delivery help do you need?" });
+        }
         this.ticket = makeTicket("defect", followupQuestion);
-        this.conversation = [{ id: 1, role: "user", content: String(body.message) }, { id: 2, role: "assistant", content: followupQuestion }];
+        this.conversation = [{ id: 1, role: "user", content: message }, { id: 2, role: "assistant", content: followupQuestion }];
         return json({ ...this.session(), assistant_message: followupQuestion });
       }
       if (action === "quick-start") {
@@ -181,6 +187,8 @@ test("requires consent and a saved email before opening the conversation", async
   await expect(page.getByRole("textbox", { name: "Message to support" })).toHaveCount(0);
   await start.click();
   await expect(page.getByRole("textbox", { name: "Message to support" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Delivery & tracking", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Ask for a person", exact: true })).toHaveCount(0);
   expect(api.email).toBe(buyerEmail);
   expect(await page.evaluate(() => JSON.stringify({ ...sessionStorage, ...localStorage }))).not.toContain(buyerEmail);
   expect(api.unexpected).toEqual([]);
@@ -225,7 +233,8 @@ test("keeps a failed session load closed until retry restores the saved conversa
 test("hides a previous delivery result when refreshing it fails", async ({ page }) => {
   const api = new CustomerApi();
   await beginChat(page, api);
-  await page.getByRole("button", { name: "Delivery & tracking", exact: true }).click();
+  await page.getByRole("textbox", { name: "Message to support" }).fill("Where is my order?");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
   await page.getByLabel("Order number").fill("12345");
   await expect(page.getByLabel("Email used at checkout")).toHaveValue(buyerEmail);
   await page.getByRole("button", { name: "Check delivery status", exact: true }).click();
@@ -268,7 +277,8 @@ test("submits a review without an optional attachment and reuses the entered ema
   const api = new CustomerApi();
   api.terminalReview = true;
   await beginChat(page, api);
-  await page.getByRole("button", { name: "Delivery & tracking", exact: true }).click();
+  await page.getByRole("textbox", { name: "Message to support" }).fill("Where is my order?");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
   await page.getByRole("button", { name: "Continue to delivery review", exact: true }).click();
   await expect(page.getByText("We already have", { exact: false })).toContainText(buyerEmail);
   await expect(page.locator('input[type="file"]')).toHaveCount(0);

@@ -153,5 +153,5 @@ export const WARRANTY_WELCOME_MESSAGE =
   "Tell us your **chair model and what's going wrong** in one message if you can " +
   "(for example: *OS-4000T footrest air not inflating*).\n\n" +
   "If you only know the model for now, type that — we'll ask about the issue next. " +
-  "For **Delivery & tracking**, choose that option and enter your **order number and checkout email** — no chair model is needed. " +
+  "To check a delivery, type the question here, for example *where is my order*, with your **order number and checkout email**. No chair model is needed. " +
   "If we can't verify a delivery update, Sales can help at the number above.";

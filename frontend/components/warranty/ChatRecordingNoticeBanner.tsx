@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import { openExternalLink } from "@/lib/openExternalLink";
 import { resolveStorePolicyUrls } from "@/lib/welcomeMessage";
 import {
@@ -15,6 +17,8 @@ interface Props {
   disabled?: boolean;
   error?: string | null;
   pendingLabel?: string;
+  /** After the customer has sent a message, the notice stays one line until opened. */
+  conversationStarted?: boolean;
 }
 
 /** Top-of-chat privacy / recording disclosure with store policy links. */
@@ -26,8 +30,29 @@ export default function ChatRecordingNoticeBanner({
   disabled = false,
   error,
   pendingLabel = "Saving consent…",
+  conversationStarted = false,
 }: Props) {
   const { privacy, terms } = resolveStorePolicyUrls(storeDomain);
+  const [detailsOpen, setDetailsOpen] = useState(!(consentAccepted && conversationStarted));
+
+  useEffect(() => {
+    if (consentAccepted && conversationStarted) setDetailsOpen(false);
+  }, [consentAccepted, conversationStarted]);
+
+  if (consentAccepted && !detailsOpen) {
+    return (
+      <div className={`shrink-0 border-b border-amber-100 bg-amber-50 ${className}`}>
+        <button
+          type="button"
+          onClick={() => setDetailsOpen(true)}
+          aria-expanded={false}
+          className="flex min-h-[44px] w-full items-center justify-center px-4 text-[11px] font-medium text-amber-800 underline underline-offset-2 hover:text-amber-900 sm:text-xs"
+        >
+          Chat recorded · Privacy &amp; Terms
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -98,6 +123,14 @@ export default function ChatRecordingNoticeBanner({
           >
             {WARRANTY_SUPPORT_PHONE}
           </a>
+          {" · "}
+          <button
+            type="button"
+            onClick={() => setDetailsOpen(false)}
+            className="font-medium underline hover:text-amber-900"
+          >
+            Hide
+          </button>
         </p>
       )}
     </div>

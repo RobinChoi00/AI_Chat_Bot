@@ -1362,6 +1362,7 @@ export default function WarrantyChat({
     >
       <ChatRecordingNoticeBanner
         consentAccepted={chatConsentAccepted}
+        conversationStarted={messages.some((message) => message.role === "user")}
         onAccept={acceptChatConsent}
         storeDomain={storeDomain}
         disabled={consentSaving || !sessionChecked || resumeStatus === "resuming"}
@@ -1608,11 +1609,8 @@ export default function WarrantyChat({
           </div>
         )}
 
-        {helpAccessReady && !chatFinished && !deferredPaused && !handoff?.requested && (
+        {helpAccessReady && !chatFinished && !deferredPaused && !handoff?.requested && (Boolean(warrantyState?.issue_type) || showIssueTypeOptions) && (
           <div className="mt-4 flex flex-wrap justify-center gap-2">
-            {sessionChecked && !warrantyState?.issue_type && !showIssueTypeOptions && (
-              <button type="button" onClick={() => handleQuickStart("delivery", "Delivery & tracking")} disabled={loading} className="rounded-full border border-sky-300 bg-white px-4 py-2 text-sm font-medium text-sky-900 hover:bg-sky-50 disabled:opacity-50">Delivery & tracking</button>
-            )}
             <button type="button" onClick={requestHumanSupport} disabled={loading} className="rounded-full border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50">Ask for a person</button>
           </div>
         )}
