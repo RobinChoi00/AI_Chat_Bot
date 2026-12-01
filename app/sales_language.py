@@ -319,6 +319,14 @@ def _height_sentence(prefs: dict, result, language: str) -> str:
     return f' Una estatura de {cm} cm supera la línea estándar (188 cm), por eso le recomendamos la línea XL, diseñada para 191–196 cm.'
 
 
+def localize_labels(result, language: str):
+    """Localize button labels only, for a reply already written in the shopper's language."""
+    labels = {'ko': _KOREAN_LABELS, 'es': _SPANISH_LABELS}.get(language)
+    if labels:
+        result.quick_replies = [replace(quick, label=labels.get(quick.label, quick.label)) for quick in result.quick_replies]
+    return result
+
+
 def localize_reply(result, language: str, prefs: dict):
     """Localize reviewed copy without rewriting provider or catalog evidence."""
     if language == 'ko':

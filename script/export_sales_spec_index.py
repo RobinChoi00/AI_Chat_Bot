@@ -4,6 +4,10 @@
 Writes ``data/sales/spec_index.json`` keyed by sales / case-book model names
 (plus aliases) so recommend filtering does not depend on reason-text parsing.
 
+Each model also carries ``details``: the customer-facing spec columns Sales
+approved for chat answers. Manufacturer, manufacturer code, update date and
+the design / video / coder rep columns are never exported.
+
 Usage:
   python script/export_sales_spec_index.py
 """
@@ -13,6 +17,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Optional
 
@@ -68,6 +73,74 @@ SPEC_OVERRIDES = {
     "Osaki OS-Champ": {"max_user": 260},
 }
 
+# Customer-facing columns: (0-based column, header fragment, label, unit).
+# The header fragment is checked so a reordered workbook fails the export
+# instead of attaching values to the wrong label.
+DETAIL_COLUMNS: tuple[tuple[int, str, str, str], ...] = (
+    (9, "color", "Colors", ""),
+    (10, "dimensionality", "Mechanism", ""),
+    (11, "roller ball", "Roller balls", ""),
+    (12, "intensity levels", "Massage intensity levels", ""),
+    (13, "speed levels", "Massage speed levels", ""),
+    (14, "adjustable shoulder", "Adjustable shoulder", ""),
+    (15, "type", "Track type", ""),
+    (16, "moving range", "Track moving range", "in"),
+    (17, "track length", "Track length (full metal)", "in"),
+    (18, "total", "Air cells (total)", ""),
+    (19, "shoulder", "Air cells: shoulder", ""),
+    (20, "arm", "Air cells: arms and hands", ""),
+    (21, "calf", "Air cells: calf", ""),
+    (22, "foot", "Air cells: foot", ""),
+    (23, "back", "Air cells: back and seat", ""),
+    (24, "etc", "Air cells: other areas", ""),
+    (25, "air pressure", "Air pressure intensity levels", ""),
+    (26, "# of auto", "Auto programs", ""),
+    (27, "auto(detail)", "Auto program names", ""),
+    (28, "# of manual", "Manual programs", ""),
+    (29, "manual(detail)", "Manual program names", ""),
+    (30, "timer", "Timer", "min"),
+    (31, "open toe", "Foot massage design", ""),
+    (32, "foot roller", "Foot rollers (each side)", ""),
+    (33, "footrest extension", "Footrest extension length", "in"),
+    (34, "operation type", "Footrest extension operation", ""),
+    (35, "calf kneading", "Calf kneading", ""),
+    (36, "calf roller", "Calf roller or bumper", ""),
+    (37, "location", "Heating location", ""),
+    (38, "heated roller", "Heated roller", ""),
+    (39, "steps", "Zero gravity positions", ""),
+    (40, "inches", "Space-saving wall clearance", "in"),
+    (41, "handheld", "Controller type", ""),
+    (42, "touch screen", "Touch screen", ""),
+    (43, "quick control", "Quick control", ""),
+    (44, "voice command", "Voice command", ""),
+    (45, "memory function", "Memory function", ""),
+    (46, "health monitor", "Health monitor", ""),
+    (47, "muscle tension", "Muscle tension detection", ""),
+    (48, "ai series", "AI user custom program", ""),
+    (49, "usb-a", "USB-A charger", ""),
+    (50, "usb-c", "USB-C charger", ""),
+    (51, "wireless charger", "Wireless charger", ""),
+    (52, "bluetooth speaker", "Bluetooth speaker", ""),
+    (53, "lighting", "Lighting", ""),
+    (54, "app", "App", ""),
+    (55, "width", "Standing width", "in"),
+    (56, "length", "Standing length", "in"),
+    (57, "height", "Standing height", "in"),
+    (58, "length", "Fully reclined length", "in"),
+    (59, "height", "Fully reclined height", "in"),
+    (60, "inside of shoulder", "Inside shoulder width", "in"),
+    (61, "seat width", "Seat width", "in"),
+    (62, "chair weight", "Chair weight", "lb"),
+    (63, "maximum", "Maximum user weight", "lb"),
+    (64, "assembled", "Minimum doorway (assembled)", "in"),
+    (65, "disassembled", "Minimum doorway (disassembled)", "in"),
+    (66, "# of box", "Shipping boxes", ""),
+    (67, "2-box", "Two-box split", ""),
+)
+# Shipping box columns: (box number, first column). Each box is W, L, H, lb.
+BOX_COLUMNS = ((1, 68), (2, 72), (3, 76))
+_MISSING_DETAIL = re.compile(r"^(?:part missing|tbd|unknown|n/?a|none|\?+)$", re.I)
+
 # Extra lookup aliases (case / Shopify / customer phrasing).
 EXTRA_ALIASES = {
     "Osaki aI 4D Yoga Flex": ["Osaki 4D Yoga Flex"],
@@ -94,12 +167,88 @@ def _cell_text(v) -> str:
     return str(v).strip()
 
 
+def _number_text(value: float) -> str:
+    return f"{value:g}"
+
+
+def _detail_value(raw, unit: str) -> Optional[str]:
+    if raw is None or isinstance(raw, bool):
+        return None
+    if isinstance(raw, (datetime, date)):
+        # Excel stores a typed "4/4" (up / down rollers) as April 4.
+        return f"{raw.month}/{raw.day}"
+    if isinstance(raw, (int, float)):
+        text = _number_text(float(raw))
+        return f"{text} {unit}" if unit else text
+    # openpyxl keeps control characters as _xHHHH_ escapes; "(?)" marks an unconfirmed entry.
+    text = re.sub(r"_x[0-9A-Fa-f]{4}_", "", str(raw))
+    text = re.sub(r"\s*\(\?\)", "", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    if not text or text in {"-", "—", "–"} or _MISSING_DETAIL.match(text):
+        return None
+    if text.lower() in {"yes", "y"} or (text.lower().startswith("yes") and "#" in text):
+        return "Yes"
+    if text.lower() in {"no", "n"}:
+        return "No"
+    if unit and re.fullmatch(r"\d+(?:\.\d+)?(?:\s*[/,~–-]\s*\d+(?:\.\d+)?)*", text):
+        return f"{text} {unit}"
+    return text[0].upper() + text[1:]
+
+
+def _check_detail_headers(header: tuple) -> None:
+    problems = []
+    for col, fragment, label, _unit in DETAIL_COLUMNS:
+        cell = re.sub(r"\s+", " ", str(header[col] or "")).strip().lower()
+        if fragment not in cell:
+            problems.append(f"column {col} ({label}): expected '{fragment}', found '{cell}'")
+    for number, first in BOX_COLUMNS:
+        found = [str(header[first + i] or "").strip().lower() for i in range(4)]
+        if found != ["w", "l", "h", "lb"]:
+            problems.append(f"box {number} columns {first}-{first + 3}: found {found}")
+    if problems:
+        raise SystemExit("spec workbook columns moved:\n  " + "\n  ".join(problems))
+
+
+def _details(row: tuple) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for col, _fragment, label, unit in DETAIL_COLUMNS:
+        value = _detail_value(row[col] if col < len(row) else None, unit)
+        if value:
+            out[label] = value
+    for number, first in BOX_COLUMNS:
+        dims = [_num(row[first + i]) if first + i < len(row) else None for i in range(3)]
+        weight = _num(row[first + 3]) if first + 3 < len(row) else None
+        if all(dim is not None for dim in dims):
+            out[f"Box {number} size (W x L x H)"] = " x ".join(_number_text(dim) for dim in dims) + " in"
+        if weight is not None:
+            out[f"Box {number} weight"] = f"{_number_text(weight)} lb"
+    return out
+
+
+def _apply_fit_overrides(details: dict[str, str], entry: dict[str, Any]) -> dict[str, str]:
+    """Keep the detail text identical to the corrected fit numbers."""
+    out = dict(details)
+    for label, key in (
+        ("Maximum user weight", "max_user_lb"),
+        ("Minimum doorway (assembled)", "door_asm_in"),
+        ("Minimum doorway (disassembled)", "door_dis_in"),
+    ):
+        unit = "lb" if key == "max_user_lb" else "in"
+        if entry.get(key) is None:
+            out.pop(label, None)
+        else:
+            out[label] = f"{_number_text(float(entry[key]))} {unit}"
+    return out
+
+
 def main() -> None:
     if not SPEC_XLSX.is_file():
         raise SystemExit(f"missing spec workbook: {SPEC_XLSX}")
 
     wb = load_workbook(SPEC_XLSX, read_only=True, data_only=True)
     ws = wb["Massage Chair"]
+    header = next(ws.iter_rows(min_row=4, max_row=4, values_only=True))
+    _check_detail_headers(header)
     by_key: dict[tuple[str, str], dict[str, Any]] = {}
     for row in ws.iter_rows(min_row=5, values_only=True):
         brand = row[0]
@@ -114,6 +263,7 @@ def main() -> None:
             "wall_clearance_in": _num(row[40]),  # col 41
             "door_asm_in": _num(row[64]),  # col 65
             "door_dis_in": _num(row[65]),  # col 66
+            "details": _details(row),
         }
 
     models: list[dict[str, Any]] = []
@@ -143,6 +293,7 @@ def main() -> None:
             entry["door_dis_in"] = ov["door_dis"]
         if "max_user" in ov:
             entry["max_user_lb"] = float(ov["max_user"])
+        entry["details"] = _apply_fit_overrides(row["details"], entry)
         # Also index under the sheet display name.
         if row["spec_name"] and row["spec_name"] not in entry["aliases"]:
             entry["aliases"].append(row["spec_name"])
@@ -172,6 +323,7 @@ def main() -> None:
                 "door_asm_in": row["door_asm_in"],
                 "door_dis_in": row["door_dis_in"],
                 "aliases": [row["spec_name"]],
+                "details": row["details"],
             }
         )
 

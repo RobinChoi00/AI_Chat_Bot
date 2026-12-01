@@ -25,4 +25,7 @@ os.environ.setdefault("SALES_CHAT_RATE_LIMIT", "100000/minute")
 @pytest.fixture(autouse=True)
 def _disable_chat_privacy_by_default(monkeypatch):
     monkeypatch.setenv("WARRANTY_REQUIRE_CHAT_PRIVACY", "0")
+    # A developer .env can load a real API key; grounded Sales answers stay
+    # off unless a test enables them with a fake client.
+    monkeypatch.setenv("SALES_AI_ANSWERS", "0")
     yield

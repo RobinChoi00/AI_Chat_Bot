@@ -18,7 +18,9 @@ Admin (X-Admin-Key required):
 Design principles
 -----------------
 - Zero LLM calls in this router — all replies are produced by
-  ``sales_agent.respond`` which is deterministic and testable.
+  ``sales_agent.respond``: deterministic builders first, then an optional
+  grounded answer (``sales_ai_answer``) that falls back to the deterministic
+  draft whenever it cannot be validated.
 - Guardrail intents (warranty/cancel/parts/discount/ETA) are flagged as
   ``handoff=True`` in the response so the storefront can surface a
   "Talk to a human" CTA and/or reveal the warranty chat launcher.
@@ -35,6 +37,7 @@ import re
 from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 try:
@@ -184,7 +187,7 @@ async def sales_chat(
     body: SalesChatRequest,
     background_tasks: BackgroundTasks,
 ):  # noqa: WPS231 — router glue
-    """Main sales chat turn — deterministic, no LLM."""
+    """Main sales chat turn."""
     from warranty_consent import require_chat_privacy
 
     require_chat_privacy(body.session_id)
@@ -238,8 +241,14 @@ async def sales_chat(
         if matched:
             effective_payload = matched
             effective_message = ""
+    if effective_message and not effective_payload:
+        from sales_models import recent_messages
 
-    reply = respond(
+        prefs["_recent_turns"] = recent_messages(body.session_id)
+
+    # A grounded answer can wait on the model; keep other requests serving meanwhile.
+    reply = await run_in_threadpool(
+        respond,
         effective_message,
         payload=effective_payload,
         domain=domain,

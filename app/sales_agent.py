@@ -6224,6 +6224,11 @@ def respond(message: str, *, payload: Optional[str] = None,
         return safety
     raw, language = prepare_message(original, data)
     data['conversation_language'] = language
+    from sales_ai_answer import page_focus
+
+    viewed = page_focus(raw, data) if raw and not payload else ''
+    if viewed:
+        data['pending_primary'] = viewed
     reset = {}
     task_switch = re.search(
         r"\b(?:return|refund|order|support)\b[^.!?;]{0,45}\b(?:finished|done|over|closed|resolved)\b"
@@ -6297,6 +6302,8 @@ def respond(message: str, *, payload: Optional[str] = None,
             result.prefs_patch = {**(result.prefs_patch or {}), 'owner_case_acknowledged': True}
     owner_purchase_patch = owner_purchase_model_patch(focused_question or raw, data, result) if raw and not payload and not menu else {}
     patch = {**captured, **reset, **owner_purchase_patch, **(result.prefs_patch or {})}
+    if viewed:
+        patch.setdefault('pending_primary', viewed)
     if data.get('last_policy_topic') and result.intent not in {INTENT_PREPURCHASE_POLICY, INTENT_UNCLEAR}:
         patch['last_policy_topic'] = ''
     if data.get('pending_attribute_question') and 'pending_attribute_question' not in (result.prefs_patch or {}):
@@ -6336,5 +6343,14 @@ def respond(message: str, *, payload: Optional[str] = None,
         # A translated bare handoff or contact answer is not a new buying
         # question. The router still stores the customer's original message.
         patch.pop('last_shopper_question', None)
+    # "_" keys are per-turn evidence from the router and are never persisted.
+    patch = {key: value for key, value in patch.items() if not key.startswith('_')}
     result.prefs_patch = patch or None
+    if raw and not payload and not menu and not before_handoff and not clinical_caution and not currency_caution:
+        from sales_ai_answer import answer_with_facts
+        from sales_language import localize_labels
+
+        written = answer_with_facts(original, result, data, domain=domain, language=language)
+        if written is not None:
+            return localize_labels(written, language)
     return localize_reply(result, language, data)

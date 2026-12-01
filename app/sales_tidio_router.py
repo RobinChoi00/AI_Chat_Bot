@@ -33,6 +33,7 @@ import re
 from typing import Any, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from sales_agent import respond
@@ -217,6 +218,11 @@ def _explicit_store(request: Request, page_url: Optional[str]) -> Optional[str]:
     return host if host and is_supported_storefront_domain(host) else None
 
 
+def _page_product_handle(page_url: Optional[str]) -> str:
+    match = re.search(r"/products/([a-z0-9][a-z0-9-]{0,150})", (page_url or "").lower())
+    return match.group(1) if match else ""
+
+
 def _run_sales_turn(
     *,
     session_id: str,
@@ -226,6 +232,7 @@ def _run_sales_turn(
     domain: str,
     background_tasks: Optional[BackgroundTasks] = None,
     record_domain: Optional[str] = None,
+    page_url: Optional[str] = None,
 ) -> dict[str, Any]:
     from sales_models import SalesSession
     from warranty_models import warranty_db_session
@@ -261,6 +268,11 @@ def _run_sales_turn(
             resolved_from_button = True
             # Button label / number is not free-text preference content.
             effective_message = ""
+    if effective_message and not effective_payload:
+        from sales_models import recent_messages
+
+        prefs["_recent_turns"] = recent_messages(session_id)
+        prefs["_page_product_handle"] = _page_product_handle(page_url)
 
     result = respond(
         effective_message,
@@ -497,7 +509,9 @@ async def tidio_turn(
     # so the admin history can filter it without changing the USA answer.
     tracked = _explicit_store(request, body.page_url) or domain
 
-    result = _run_sales_turn(
+    # A grounded answer can wait on the model; keep other requests serving meanwhile.
+    result = await run_in_threadpool(
+        _run_sales_turn,
         session_id=session_id,
         message=message,
         payload=payload,
@@ -505,6 +519,7 @@ async def tidio_turn(
         domain=domain,
         background_tasks=background_tasks,
         record_domain=tracked,
+        page_url=body.page_url,
     )
     logger.info(
         "tidio_turn message_chars=%s has_payload=%s intent=%s resolved=%s stage=%s",

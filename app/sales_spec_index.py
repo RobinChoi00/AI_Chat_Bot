@@ -45,6 +45,8 @@ class ModelFitSpec:
     door_asm_in: Optional[float] = None
     door_dis_in: Optional[float] = None
     wall_clearance_in: Optional[float] = None
+    # Customer-facing workbook columns, as (label, value) in sheet order.
+    details: tuple[tuple[str, str], ...] = ()
 
     def doorway_for_mode(self, mode: str) -> Optional[float]:
         """Return the clearance inches to compare against the shopper's door.
@@ -93,6 +95,7 @@ def load_spec_index() -> dict[str, ModelFitSpec]:
         name = str(row.get("name") or "").strip()
         if not name:
             continue
+        details = row.get("details") if isinstance(row.get("details"), dict) else {}
         spec = ModelFitSpec(
             name=name,
             brand=str(row.get("brand") or "").strip(),
@@ -100,6 +103,10 @@ def load_spec_index() -> dict[str, ModelFitSpec]:
             door_asm_in=_as_float(row.get("door_asm_in")),
             door_dis_in=_as_float(row.get("door_dis_in")),
             wall_clearance_in=_as_float(row.get("wall_clearance_in")),
+            details=tuple(
+                (str(label), str(value)) for label, value in details.items()
+                if str(label).strip() and str(value).strip()
+            ),
         )
         keys = {_normalize_key(name)}
         for alias in row.get("aliases") or []:
@@ -147,17 +154,53 @@ def _word_candidates() -> tuple[tuple[frozenset, bool, ModelFitSpec], ...]:
     return tuple(out)
 
 
+# Generation / edition words: a title that has one names a different chair
+# than a sheet row without it ("Emperor II" is not "4D Emperor").
+_VARIANT_WORDS = frozenset({"le", "xl", "se", "xt", "max", "plus", "v2", "2", "3"})
+# Words shop titles add or drop for the same chair. They may be missing, but
+# a title's 3D must not match a sheet row that only lists 4D.
+_MECH_WORDS = frozenset({"2d", "3d", "4d", "5d"})
+_OPTIONAL_WORDS = _MECH_WORDS | {"pro"}
+
+
+def _word_present(word: str, words: set[str], joined: str) -> bool:
+    if word in words:
+        return True
+    if len(word) >= 4:
+        return word in joined
+    # "duo" inside "duoflex": only at a word edge, never mid-word.
+    return len(word) == 3 and any(have.startswith(word) or have.endswith(word) for have in words)
+
+
 @lru_cache(maxsize=4096)
 def _best_word_match(model_name: str) -> Optional[ModelFitSpec]:
     """Most specific published name whose distinctive words all appear in the title."""
     words = set(_name_words(model_name))
     joined = "".join(_name_words(model_name))
+    title_mech = words & _MECH_WORDS
+    title_variants = words & _VARIANT_WORDS
     best = None
     for required, active, spec in _word_candidates():
-        if all(word in words or (len(word) >= 4 and word in joined) for word in required):
-            score = (len(required), sum(len(word) for word in required), active)
-            if best is None or score > best[0]:
-                best = (score, spec)
+        core = required - _OPTIONAL_WORDS
+        if not core or not all(_word_present(word, words, joined) for word in core):
+            continue
+        mech = required & _MECH_WORDS
+        if title_mech and mech and not (title_mech & mech):
+            continue
+        whole = sum(1 for word in core if word in words)
+        if whole == 0 and len(core) == 1:
+            continue
+        optional_missing = sum(1 for word in required & _OPTIONAL_WORDS if word not in words)
+        score = (
+            -len(title_variants - required),
+            len(core),
+            whole,
+            -optional_missing,
+            sum(len(word) for word in core),
+            active,
+        )
+        if best is None or score > best[0]:
+            best = (score, spec)
     return best[1] if best else None
 
 
@@ -173,10 +216,19 @@ def lookup_fit_spec(model_name: str) -> Optional[ModelFitSpec]:
     if hit is not None:
         return hit
     # Last resort: soft contains match against longer index keys / names.
+    # Short sheet aliases ("flex") sit inside unrelated titles, so skip them.
     for cand_key, spec in index.items():
+        if min(len(key), len(cand_key)) < 6:
+            continue
         if key in cand_key or cand_key in key:
             return spec
     return None
+
+
+def spec_details_for_model(model_name: str) -> tuple[tuple[str, str], ...]:
+    """Approved spec-sheet columns for one chair, or ``()`` when unmatched."""
+    spec = lookup_fit_spec(model_name)
+    return spec.details if spec is not None else ()
 
 
 def doorway_inches_for_model(

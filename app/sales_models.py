@@ -326,6 +326,19 @@ def record_message(
         db.add(row)
 
 
+def recent_messages(session_id: str, *, limit: int = 6) -> list[dict]:
+    """Latest logged turns for this session, oldest first."""
+    with warranty_db_session() as db:
+        rows = (
+            db.query(SalesMessage.role, SalesMessage.content)
+            .filter(SalesMessage.session_id == session_id)
+            .order_by(SalesMessage.id.desc())
+            .limit(limit)
+            .all()
+        )
+    return [{"role": role, "content": content} for role, content in reversed(rows)]
+
+
 def record_feedback(
     session_id: str,
     *,
