@@ -597,7 +597,7 @@ def human_support_reason(text: str) -> Optional[str]:
 
 def support_contact(department: str = "warranty", domain: str = "") -> dict[str, str]:
     """Customer contact details from the same verified application constants."""
-    from config import SALES_EMAIL_BY_DOMAIN, SUPPORT_BUSINESS_HOURS, WARRANTY_BUSINESS_HOURS, WARRANTY_PHONE, WARRANTY_TEAM_EMAIL
+    from config import SALES_EMAIL_BY_DOMAIN, SUPPORT_BUSINESS_HOURS, WARRANTY_BUSINESS_HOURS, WARRANTY_PHONE, WARRANTY_PUBLIC_EMAIL
 
     is_sales = department == "sales"
     phone = SALES_PHONE if is_sales else WARRANTY_PHONE
@@ -605,7 +605,7 @@ def support_contact(department: str = "warranty", domain: str = "") -> dict[str,
     phone_href = "tel:" + re.sub(r"[^+\d]", "", base)
     if extension.strip().isdigit():
         phone_href += ";ext=" + extension.strip()
-    email = next((address for key, address in SALES_EMAIL_BY_DOMAIN.items() if key in (domain or "").lower()), "") if is_sales else WARRANTY_TEAM_EMAIL
+    email = next((address for key, address in SALES_EMAIL_BY_DOMAIN.items() if key in (domain or "").lower()), "") if is_sales else WARRANTY_PUBLIC_EMAIL
     result = {"department": "sales" if is_sales else "warranty", "phone": phone, "phone_href": phone_href,
               "hours": SUPPORT_BUSINESS_HOURS if is_sales else WARRANTY_BUSINESS_HOURS}
     if re.fullmatch(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", email or ""):

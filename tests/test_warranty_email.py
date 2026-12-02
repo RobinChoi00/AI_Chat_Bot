@@ -379,7 +379,7 @@ def test_send_admin_decision_customer_email_sets_reply_to_team(monkeypatch):
 
     monkeypatch.setattr("warranty_email.EMAIL_SENDER", "bot@example.com")
     monkeypatch.setattr("warranty_email.EMAIL_PASSWORD", "secret")
-    monkeypatch.setattr("warranty_email.WARRANTY_TEAM_EMAIL", "service@osakititan.com")
+    monkeypatch.setattr("warranty_email.WARRANTY_TEAM_EMAIL", "private-inbox@example.com")
     monkeypatch.setattr("warranty_email.smtplib.SMTP", FakeSMTP)
 
     ok = send_admin_decision_customer_email(
@@ -393,6 +393,7 @@ def test_send_admin_decision_customer_email_sets_reply_to_team(monkeypatch):
     msg = sent_messages[0]
     assert msg["To"] == "buyer@example.com"
     assert msg["Reply-To"] == "service@osakititan.com"
+    assert "private-inbox@example.com" not in msg.as_string()
     assert "Not approved" in msg["Subject"]
     assert "WR-77" in msg["Subject"]
 
@@ -409,6 +410,7 @@ def test_build_customer_receipt_body_includes_case_ref():
     assert "OS-4000T" in body
     assert "What happens next" in body
     assert "Check status anytime" in body
+    assert "service@osakititan.com" in body
 
 
 def test_build_customer_receipt_body_includes_status_url():

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from config import REPAIR_MANUAL_URL, WARRANTY_BUSINESS_HOURS, WARRANTY_PHONE, WARRANTY_TEAM_EMAIL
+from config import REPAIR_MANUAL_URL, WARRANTY_BUSINESS_HOURS, WARRANTY_PHONE, WARRANTY_PUBLIC_EMAIL
 from install_videos import lookup_install_video
 from warranty_self_help import (
     HELP_OFFER_OPTIONS,
@@ -140,7 +140,7 @@ _DELIVERY_TERMINALS = frozenset({
 
 def _contact_footer() -> str:
     return (
-        f"Warranty team: {WARRANTY_PHONE} · {WARRANTY_TEAM_EMAIL}\n"
+        f"Warranty team: {WARRANTY_PHONE} · {WARRANTY_PUBLIC_EMAIL}\n"
         f"Hours: {WARRANTY_BUSINESS_HOURS}"
     )
 

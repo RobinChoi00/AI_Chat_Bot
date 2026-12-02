@@ -14,7 +14,7 @@ try:
         SALES_PHONE,
         WARRANTY_BUSINESS_HOURS,
         WARRANTY_PHONE,
-        WARRANTY_TEAM_EMAIL,
+        WARRANTY_PUBLIC_EMAIL as WARRANTY_TEAM_EMAIL,
     )
 except ImportError:  # pragma: no cover
     SALES_PHONE = "+1-888-848-2630 ext. 2"

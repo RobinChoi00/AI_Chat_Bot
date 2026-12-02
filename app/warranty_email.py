@@ -26,6 +26,7 @@ from config import (
     WARRANTY_BUSINESS_HOURS,
     WARRANTY_EVIDENCE_NOTIFY_RECIPIENTS,
     WARRANTY_PHONE,
+    WARRANTY_PUBLIC_EMAIL,
     WARRANTY_TEAM_EMAIL,
 )
 from pii_redact import mask_email, mask_phone
@@ -809,7 +810,7 @@ def build_admin_decision_customer_body(
             "",
             "If you have questions, contact our warranty team:",
             f"  Phone : {WARRANTY_PHONE}",
-            f"  Email : {WARRANTY_TEAM_EMAIL}",
+            f"  Email : {WARRANTY_PUBLIC_EMAIL}",
             f"  Hours : {WARRANTY_BUSINESS_HOURS}",
             "",
             "-- Osaki / Titan Warranty Support --",
@@ -865,7 +866,7 @@ def build_customer_receipt_body(
         [
             "If you need to add photos or details, reply to this email or contact:",
             f"  Phone : {WARRANTY_PHONE}",
-            f"  Email : {WARRANTY_TEAM_EMAIL}",
+            f"  Email : {WARRANTY_PUBLIC_EMAIL}",
             f"  Hours : {WARRANTY_BUSINESS_HOURS}",
             "",
             "-- Osaki / Titan Warranty Support --",
@@ -912,7 +913,7 @@ def send_customer_receipt_email(
     msg = MIMEMultipart()
     msg["From"] = EMAIL_SENDER
     msg["To"] = to_email
-    msg["Reply-To"] = WARRANTY_TEAM_EMAIL
+    msg["Reply-To"] = WARRANTY_PUBLIC_EMAIL
     msg["Subject"] = subject
     msg.attach(MIMEText(body, "plain", "utf-8"))
 
@@ -1023,7 +1024,7 @@ def send_admin_decision_customer_email(
     msg = MIMEMultipart()
     msg["From"] = EMAIL_SENDER
     msg["To"] = to_email
-    msg["Reply-To"] = WARRANTY_TEAM_EMAIL
+    msg["Reply-To"] = WARRANTY_PUBLIC_EMAIL
     msg["Subject"] = subject
     msg.attach(MIMEText(body, "plain", "utf-8"))
 

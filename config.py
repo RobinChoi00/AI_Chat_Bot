@@ -40,7 +40,10 @@ SALES_EMAIL_BY_DOMAIN = {
     "osakimassagechair": "oskmc@osakititan.com",
 }
 
-WARRANTY_TEAM_EMAIL = os.environ.get("WARRANTY_TEAM_EMAIL", "service@osakititan.com")
+# Address printed in warranty chat, customer receipts, and customer Reply-To.
+# Staff notification mail uses WARRANTY_TEAM_EMAIL and may point at a different inbox.
+WARRANTY_PUBLIC_EMAIL = "service@osakititan.com"
+WARRANTY_TEAM_EMAIL = os.environ.get("WARRANTY_TEAM_EMAIL", WARRANTY_PUBLIC_EMAIL)
 
 # Warranty evidence uploads — notify these team inboxes (additive; customer still sees service@).
 WARRANTY_EVIDENCE_NOTIFY_RECIPIENTS: list[tuple[str, str]] = [

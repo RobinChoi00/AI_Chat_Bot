@@ -16,6 +16,14 @@ describe("case submission acknowledgment", () => {
     expect(buildWarrantySubmissionMessage({})).not.toContain("emailed");
   });
 
+  it("always shows the public warranty address on warranty contact actions", () => {
+    expect(resolveSupportContact({
+      department: "warranty",
+      email: "private-inbox@example.com",
+      phone: "+1-888-848-2630 ext. 3",
+    }).email).toBe("service@osakititan.com");
+  });
+
   it("derives the displayed phone extension safely for older handoff payloads", () => {
     expect(resolveSupportContact({ department: "sales", phone: "+1-888-848-2630 ext. 2" })).toMatchObject({ phoneHref: "tel:+18888482630,2", email: null });
     expect(resolveSupportContact({ phone: "+1-888-848-2630 ext. 3", phone_href: "javascript:alert(1)" }).phoneHref).toBe("tel:+18888482630,3");

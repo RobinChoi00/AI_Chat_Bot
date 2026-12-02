@@ -20,7 +20,8 @@ export function resolveSupportContact(contact?: SupportContact) {
   const number = (parts?.[1] || "").replace(/[^\d+]/g, "");
   const derivedHref = /^\+?\d{7,15}$/.test(number) ? `tel:${number}${parts?.[2] ? `,${parts[2]}` : ""}` : null;
   const phoneHref = suppliedHref && /^tel:\+?[\d(),.\s-]+(?:;ext=\d+)?$/i.test(suppliedHref) ? suppliedHref : derivedHref;
-  const candidateEmail = contact?.email?.trim() || (department === "warranty" ? WARRANTY_SUPPORT_EMAIL : "");
+  const suppliedEmail = contact?.email?.trim() || "";
+  const candidateEmail = department === "warranty" ? WARRANTY_SUPPORT_EMAIL : suppliedEmail;
   const email = /^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(candidateEmail) ? candidateEmail : null;
   return { department, phone, phoneHref, email, hours: contact?.hours?.trim() || (department === "warranty" ? WARRANTY_SUPPORT_HOURS : "") };
 }

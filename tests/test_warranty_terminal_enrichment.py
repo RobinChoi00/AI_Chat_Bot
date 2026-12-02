@@ -622,3 +622,19 @@ def test_unmapped_rolling_power_no_move_terminal_includes_category_prep_hints():
         "air" in step.lower() or "video" in step.lower()
         for step in result["diagnosis"]["steps"]
     )
+
+
+def test_customer_contact_text_stays_on_the_public_warranty_address(monkeypatch):
+    import warranty_common_questions as common
+    import warranty_terminal_enrichment as enrich
+    from warranty_scope import support_contact
+
+    private = "private-inbox@example.com"
+    monkeypatch.setattr("config.WARRANTY_TEAM_EMAIL", private, raising=False)
+
+    footer = enrich._contact_footer()
+    blurb = common._contact_blurb()
+    contact = support_contact("warranty", "osakimassagechair.com")
+    shown = "\n".join([footer, blurb, contact.get("email", "")])
+    assert "service@osakititan.com" in shown
+    assert private not in shown
