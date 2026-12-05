@@ -1268,6 +1268,61 @@ def _natural_delivery_start(engine, session_id: str, message: str, domain: str) 
         payload = _serialize_ticket_state(session_id, ticket, engine.get_current_node(ticket_id), engine=engine)
         if snapshot.available:
             payload["tracking_summary"] = public_delivery_tracking_summary(snapshot, store)
+        return payload
+    if order and not email:
+        ticket = engine.get_ticket(ticket_id)
+        if ticket is not None:
+            ticket.set_collected("pending_order_number", order)
+            ticket.set_collected("order_number", order)
+            _persist_ticket_row(ticket_id, ticket)
+        payload["assistant_message"] = (
+            f"I have order number **{order}**. To look it up, also enter the "
+            "**email used at checkout** in the delivery form below."
+        )
+        payload["delivery_lookup_required"] = True
+        return payload
+    return payload
+
+
+def _with_saved_symptom(payload: Dict[str, Any], symptom: str) -> Dict[str, Any]:
+    """Keep the customer's own words in the next question."""
+    text = " ".join((symptom or "").split())[:160]
+    if not text:
+        return payload
+    existing = str(payload.get("assistant_message") or "").strip()
+    if not existing:
+        existing = str(
+            (((payload.get("ticket") or {}).get("current_node") or {}).get("prompt")) or ""
+        ).strip()
+    if text.lower() in existing.lower():
+        return payload
+    payload["assistant_message"] = f'I saved this description: **"{text}"**.\n\n{existing}'.strip()
+    return payload
+
+
+def _enter_saved_issue(engine, session_id: str, domain: str) -> Optional[Dict[str, Any]]:
+    """After a model arrives, continue the problem the customer already described."""
+    ticket = engine.get_active_session_ticket(session_id)
+    if ticket is None or str(getattr(ticket, "issue_type", "") or "").strip():
+        return None
+    if not str(getattr(ticket, "model_name", "") or "").strip():
+        return None
+    raw = str(ticket.get_collected().get("intake_raw_message") or "").strip()
+    if not raw:
+        return None
+    from warranty_nlp import interpret_issue_type  # noqa: WPS433
+
+    issue = interpret_issue_type(raw)
+    if issue == "delivery" and _should_start_verified_delivery(raw):
+        return _natural_delivery_start(engine, session_id, raw, domain)
+    if issue not in {"installation", "defect"}:
+        return None
+    if issue == "defect":
+        ticket.set_collected("reported_symptom", raw[:300])
+        _persist_ticket_row(str(ticket.ticket_id), ticket)
+    payload = _quick_start_ticket(engine, session_id, issue, domain)
+    if issue == "defect":
+        payload = _with_saved_symptom(payload, raw)
     return payload
 
 
@@ -1683,14 +1738,32 @@ def _clarification_response(engine, ticket_id: str, answer: str, clarify: str) -
             raise HTTPException(status_code=404, detail="Warranty session not found.")
         collected = row.get_collected()
         node_id = str(row.current_node_id or "")
-        count = int(collected.get("clarification_count") or 0) + 1 if collected.get("clarification_node") == node_id else 1
+        same_node = collected.get("clarification_node") == node_id
+        from warranty_nlp import is_symptom_description  # noqa: WPS433
+
+        # A part, error, or symptom stays on the step. Only a real miss counts
+        # toward the handoff, so "Sensor" after "trapping error" is kept.
+        symptom = is_symptom_description(answer)
+        count = int(collected.get("clarification_count") or 0)
+        if not symptom:
+            count = count + 1 if same_node else 1
+            row.set_collected("clarification_count", count)
+        if symptom:
+            saved = [str(item) for item in (collected.get("reported_symptoms") or []) if str(item).strip()]
+            trimmed = " ".join(answer.split())[:160]
+            if trimmed and trimmed not in saved:
+                saved.append(trimmed)
+            row.set_collected("reported_symptoms", saved[-6:])
+            row.set_collected("reported_symptom", trimmed)
         row.set_collected("clarification_node", node_id)
-        row.set_collected("clarification_count", count)
         session_id, domain = str(row.session_id), str(row.domain or DEFAULT_WARRANTY_DOMAIN)
     # Answer-first: one clarify is enough. A second miss on the same node
     # becomes an honest handoff instead of another option-mismatch loop.
-    if count >= 2:
+    if not symptom and count >= 2:
         return _request_human_handoff(engine, session_id, answer, domain, reason="clarification_loop")
+    if symptom:
+        saved_text = " ".join(answer.split())[:160]
+        clarify = f'I saved what you described: **"{saved_text}"**.\n\n{clarify}'
     payload = _build_side_question_response(engine, ticket_id, clarify, customer_text=answer)
     return payload
 
@@ -1962,6 +2035,14 @@ def _should_start_verified_delivery(message: str) -> bool:
     if looks_like_factual_common_question(message):
         return False
     if is_plausible_order_id(message):
+        return True
+    from warranty_side_questions import mentioned_order_number  # noqa: WPS433
+
+    if mentioned_order_number(message) and re.search(
+        r"\border\b|#|status|track|where|ticket\s+number",
+        message,
+        re.I,
+    ):
         return True
     return bool(
         is_delivery_inquiry(message)
@@ -2619,6 +2700,14 @@ def _finalize_answer_response(
         if not existing and node:
             existing = str(node.get("prompt") or "").strip()
         payload["assistant_message"] = f"{ack}\n\n{existing}" if existing else ack
+        if (
+            str(interpreted_option.get("answer_key") or "") == "defect"
+            and str((node or {}).get("node_id") or "") == "defect_problem_type"
+        ):
+            from warranty_nlp import is_symptom_description  # noqa: WPS433
+
+            if is_symptom_description(answer):
+                payload = _with_saved_symptom(payload, answer)
 
     if (result.get("is_terminal") or str(ticket.status) in (
         "awaiting_admin_review",
@@ -3190,6 +3279,20 @@ async def confirm_warranty_model(
     model_display = str(getattr(ticket, "model_name", "") or "").strip() or "your model"
     node_id = str((node or {}).get("node_id") or "")
     if node_id == "issue_type" and not str(getattr(ticket, "issue_type", "") or "").strip():
+        continued = _enter_saved_issue(engine, session_id, body.domain)
+        if continued is not None:
+            if ticket is not None and str(ticket.model_name or "").strip():
+                from warranty_order_verification import verify_ticket_purchase  # noqa: WPS433
+
+                background_tasks.add_task(
+                    verify_ticket_purchase,
+                    ticket_id=ticket_id,
+                    session_id=session_id,
+                    domain=body.domain,
+                    expected_model=str(ticket.model_name),
+                )
+                continued["purchase_verification_scheduled"] = True
+            return continued
         # One clear next step after confirm — avoid looking like a stuck re-ask.
         payload["assistant_message"] = (
             f"Great — we'll continue with **{model_display}**.\n\n"
@@ -3344,6 +3447,11 @@ async def natural_start_warranty(
             if ticket is not None:
                 mark_model_confirmed(ticket)
                 _persist_ticket_row(ticket_id, ticket)
+            continued = _enter_saved_issue(engine, session_id, body.domain)
+            if continued is not None:
+                continued["model_corrected"] = True
+                continued["resolved_model"] = resolved
+                return continued
             node = engine.get_current_node(ticket_id)
             payload = _serialize_ticket_state(session_id, ticket, node, engine=engine)
             payload["model_corrected"] = True
@@ -3580,6 +3688,9 @@ async def smart_start_warranty(
     # Delivery never needs a model. Defect/install auto-enter when the model is
     # already on the ticket — even before the customer taps "yes, that's my
     # model" — so a clear symptom does not get stuck on the area menu.
+    if suggested_issue_type == "delivery" and not _should_start_verified_delivery(message):
+        # "Shipped unassembled" is a product question, not an order lookup.
+        suggested_issue_type = None
     can_auto_enter = suggested_issue_type == "delivery" or (
         bool(registered_model) and is_valid_model_input(registered_model)
     )
@@ -3600,6 +3711,8 @@ async def smart_start_warranty(
             payload = _natural_delivery_start(engine, session_id, message, body.domain)
         else:
             payload = _quick_start_ticket(engine, session_id, suggested_issue_type, body.domain)
+            if suggested_issue_type == "defect":
+                payload = _with_saved_symptom(payload, message)
             payload = _answer_first_apply_component(
                 engine,
                 session_id,
@@ -3702,6 +3815,8 @@ async def smart_start_warranty(
             "message": confirm_msg,
         }
         payload["assistant_message"] = confirm_msg
+    elif routing_confirmation:
+        payload["assistant_message"] = str(routing_confirmation.get("message") or "")
     return payload
 
 
@@ -3746,6 +3861,15 @@ async def submit_warranty_answer(ticket_id: str, body: WarrantyAnswerRequest):
             session_id,
             answer,
             domain,
+        )
+
+    node_id = str((node or {}).get("node_id") or "")
+    if node_id in {"", "root", "issue_type"} and _should_start_verified_delivery(answer):
+        return _natural_delivery_start(
+            engine,
+            str(ticket.session_id),
+            answer,
+            str(ticket.domain or ""),
         )
 
     retained_case = _answer_preserving_case(engine, ticket, node or {}, answer)

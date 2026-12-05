@@ -83,7 +83,10 @@ _PART_SHIP_COST_RE = re.compile(
 _TECH_WHEN_RE = re.compile(
     r"\b(?:when|how soon).{0,40}\b(?:technician|tech(?:nician)? visit|"
     r"service (?:tech|visit|appointment|call)|repair (?:person|tech|visit))|"
-    r"\b(?:technician|tech)\b.{0,20}\b(?:come|arrive|visit|scheduled)\b",
+    r"\b(?:technician|tech)\b.{0,30}\b(?:come|arrive|visit|scheduled)|"
+    r"\b(?:do you have|is there|are there|can you send)\b.{0,40}\btechnicians?\b|"
+    r"\btechnicians?\b.{0,40}\b(?:come|to (?:the |my )?house|on[- ]?site|home)\b|"
+    r"\b(?:house|home)\s+(?:visit|service|call)\b",
     re.I,
 )
 _HOW_LONG_RE = re.compile(
@@ -172,7 +175,30 @@ _HALLWAY_FIT_RE = re.compile(
     r"\bfit\s+(?:through|in)\s+(?:the\s+|my\s+|a\s+)?.{0,24}\b(?:hallway|doors?|doorway|stair)|"
     r"\b(?:door|doorway|hallway)\s+width\b|"
     r"\b\d{2}(?:\.\d+)?\s*(?:\"|in(?:ch(?:es)?)?)\s+(?:wide\s+)?(?:door|doorway|hallway|opening)|"
-    r"\b(?:door|doorway|hallway|opening)\s+(?:is\s+|of\s+)?\d{2}(?:\.\d+)?\s*(?:\"|in)",
+    r"\b(?:door|doorway|hallway|opening)\s+(?:is\s+|of\s+)?\d{2}(?:\.\d+)?\s*(?:\"|in)|"
+    r"\bdisassembl\w*\b.{0,80}\b(?:door|doorway|opening|hallway|through)\b|"
+    r"\b(?:door|doorway|opening|hallway)\b.{0,80}\bdisassembl\w*\b|"
+    r"\barm\s+panels?\b.{0,60}\b(?:door|doorway|opening|disassembl)",
+    re.I,
+)
+_MANUAL_REQUEST_RE = re.compile(
+    r"\b(?:pdf|user)\s+manual\b|"
+    r"\bmanual\s+pdf\b|"
+    r"\b(?:send|email|need|want|where|get|download|looking for)\b.{0,40}\bmanual\b|"
+    r"\bmanual\b.{0,20}\b(?:pdf|download|link)\b",
+    re.I,
+)
+_UNASSEMBLED_SHIP_RE = re.compile(
+    r"\b(?:ship(?:ped|s)?|arrive[sd]?|comes?|delivered)\b.{0,40}\b(?:unassembled|not assembled|in pieces|disassembled)\b|"
+    r"\b(?:unassembled|not assembled|in pieces|disassembled)\b.{0,40}\b(?:ship(?:ped|s)?|arrive|delivery|box|chairs?)\b|"
+    r"\bchairs?\s+shipped\s+unassembled\b",
+    re.I,
+)
+_CHAIR_HEIGHT_RE = re.compile(
+    r"\b(?:min(?:imum)?|standing|reclined|chair)\s+heights?\b|"
+    r"\bheights?\s+(?:requirement|clearance|minimum|of the chair)\b|"
+    r"\bhow\s+(?:tall|high)\s+is\b|"
+    r"\bminimum\s+height\b",
     re.I,
 )
 _ASSEMBLY_HOWTO_RE = re.compile(
@@ -628,6 +654,78 @@ def _parts_diagram_answer() -> str:
     )
 
 
+def _manual_request_answer() -> str:
+    return (
+        "I can't attach a PDF from this chat. "
+        "The manual for your exact model is at "
+        "[https://www.otasupport.com](https://www.otasupport.com)."
+    )
+
+
+def _unassembled_ship_answer(domain: str) -> str:
+    from sales_policy import TOPIC_SHIPPING, policy_answer  # noqa: WPS433
+
+    shipping = policy_answer(TOPIC_SHIPPING, domain, "Does the chair ship unassembled?")
+    if shipping:
+        return shipping
+    return (
+        "Assembly is not included — the chair ships with instructions and tools. "
+        "I won't guess which models arrive in more than one piece."
+    )
+
+
+def _published_height_lines(model_name: str) -> list[str]:
+    try:
+        from sales_spec_index import lookup_fit_spec  # noqa: WPS433
+    except Exception:
+        return [f"I don't have a published height for **{model_name}**."]
+    spec = lookup_fit_spec(model_name)
+    details = dict(spec.details) if spec is not None else {}
+    standing = str(details.get("Standing height") or "").strip()
+    reclined = str(details.get("Fully reclined height") or "").strip()
+    label = spec.name if spec is not None and spec.name else model_name
+    if not standing and not reclined:
+        return [f"I don't have a published height for **{label}**."]
+    lines = [f"**{label}** published chair heights:"]
+    if standing:
+        lines.append(f"- Standing height: **{standing}**")
+    if reclined:
+        lines.append(f"- Fully reclined height: **{reclined}**")
+    return lines
+
+
+def _chair_height_answer(text: str, ticket=None) -> str:
+    """Quote published chair heights. A missing number stays missing."""
+    models: list[str] = []
+    try:
+        from product_catalog import resolve_model_name  # noqa: WPS433
+
+        chunks = re.split(r"\band\b|,|&", text or "", flags=re.I)
+        for chunk in [text, *chunks]:
+            named = resolve_model_name(chunk or "")
+            if named and named not in models:
+                models.append(named)
+    except Exception:
+        pass
+    if not models:
+        saved = str(getattr(ticket, "model_name", "") or "").strip()
+        if saved:
+            models.append(saved)
+    lines: list[str] = []
+    if models:
+        for model in models:
+            lines.extend(_published_height_lines(model))
+    else:
+        lines.append(
+            "Tell me the chair model and I can check the published standing and reclined heights."
+        )
+    lines.append(
+        "These are chair dimensions from the published spec sheet, not a minimum user height. "
+        "I won't invent a user-height limit that is not published."
+    )
+    return "\n".join(lines)
+
+
 def _assembly_howto_answer() -> str:
     return (
         "This chat does not walk through a model-specific assembly sequence. "
@@ -765,6 +863,8 @@ def is_sales_bound_opening_question(text: str) -> bool:
     return bool(
         _FSA_RECEIPT_RE.search(raw)
         or _HALLWAY_FIT_RE.search(raw)
+        or _UNASSEMBLED_SHIP_RE.search(raw)
+        or _CHAIR_HEIGHT_RE.search(raw)
         or _WHITE_GLOVE_RE.search(raw)
         or _is_assembly_howto(raw)
         or _WARRANTY_REGISTER_RE.search(raw)
@@ -811,6 +911,9 @@ def looks_like_factual_common_question(text: str) -> bool:
         or _is_bluetooth_pairing_howto(raw)
         or _FSA_RECEIPT_RE.search(raw)
         or _HALLWAY_FIT_RE.search(raw)
+        or _MANUAL_REQUEST_RE.search(raw)
+        or _UNASSEMBLED_SHIP_RE.search(raw)
+        or _CHAIR_HEIGHT_RE.search(raw)
         or _is_assembly_howto(raw)
         or _is_air_intensity_question(raw)
         or _WARRANTY_REGISTER_RE.search(raw)
@@ -895,6 +998,12 @@ def try_factual_common_question(
         )
     if _HALLWAY_FIT_RE.search(raw):
         return _join_without_issue_menu(_hallway_fit_answer(raw, ticket), node)
+    if _CHAIR_HEIGHT_RE.search(raw):
+        return _join_without_issue_menu(_chair_height_answer(raw, ticket), node)
+    if _UNASSEMBLED_SHIP_RE.search(raw):
+        return _join_without_issue_menu(_unassembled_ship_answer(domain), node)
+    if _MANUAL_REQUEST_RE.search(raw):
+        return _join(_manual_request_answer(), node)
     if _is_assembly_howto(raw):
         return _join_without_issue_menu(_assembly_howto_answer(), node)
     if _is_air_intensity_question(raw):

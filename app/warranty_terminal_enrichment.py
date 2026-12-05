@@ -415,10 +415,21 @@ def _delivery_status_message(ticket) -> dict[str, Any]:
     order = str(collected.get("order_number") or "").strip()
     email = str(collected.get("checkout_email") or "").strip()
     if snapshot.get("available"):
-        lead = (
-            "That is the latest status I could find for your delivery. Carrier estimates can change, "
-            "and this chat can't change the delivery date or address."
+        from delivery_lookup import TrackingSnapshot, public_delivery_tracking_summary  # noqa: WPS433
+
+        snap = TrackingSnapshot(
+            source=str(snapshot.get("source") or "shopify"),
+            available=True,
+            status=str(snapshot.get("status") or ""),
+            carrier=str(snapshot.get("carrier") or ""),
+            tracking_number=str(snapshot.get("tracking_number") or ""),
+            tracking_url=str(snapshot.get("tracking_url") or ""),
+            eta=str(snapshot.get("eta") or ""),
+            last_event=str(snapshot.get("last_event") or ""),
         )
+        domain = str(getattr(ticket, "domain", "") or "")
+        found = public_delivery_tracking_summary(snap, domain).get("message") or ""
+        lead = f"{found} This chat can't change the delivery date or address."
     elif kind == "order" and not (order and email):
         lead = (
             "I couldn't look up this delivery because the lookup needs both the order number "

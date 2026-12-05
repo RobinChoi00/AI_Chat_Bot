@@ -110,6 +110,50 @@ def test_factual_questions_are_answered_without_generic_fallback(text):
     assert "How can we help with your delivery today?" in msg
 
 
+def test_opening_questions_answer_the_sentence():
+    doorway = try_factual_common_question(
+        _MENU,
+        "Can I disassemble the arm panels of a Titan 4D Advent Chair in order to get it through a doorway?",
+        ticket=_Ticket(),
+    )
+    assert doorway is not None
+    assert "doorway" in doorway.lower()
+    assert "installation video" not in doorway.lower()
+
+    manual = try_factual_common_question(_MENU, "4D Orion Duo PDF manual", ticket=_Ticket())
+    assert manual is not None
+    assert "otasupport.com" in manual
+    assert "can't attach a PDF" in manual
+
+    tech = try_factual_common_question(
+        _MENU,
+        "If I have an issue do you have technicians that will come to the house",
+        ticket=_Ticket(),
+    )
+    assert tech is not None
+    assert "technician" in tech.lower()
+    assert "can't promise a technician visit" in tech
+
+    shipped = try_factual_common_question(
+        _MENU,
+        "Are any of the chairs shipped unassembled?",
+        ticket=_Ticket(),
+    )
+    assert shipped is not None
+    assert "assembly is not included" in shipped.lower()
+    assert "order number" not in shipped.lower()
+
+    height = try_factual_common_question(
+        _MENU,
+        "What's the minimum height for the Osaki Nova II 3D+ and Ventura 3D+?",
+        ticket=_Ticket(),
+    )
+    assert height is not None
+    assert "published" in height.lower()
+    assert "installation video" not in height.lower()
+    assert "won't invent a user-height limit" in height
+
+
 def test_warranty_length_cites_published_page_and_does_not_approve():
     msg = try_factual_common_question(
         _MENU, "how long is the warranty?", ticket=_Ticket(),

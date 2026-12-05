@@ -624,6 +624,30 @@ def test_unmapped_rolling_power_no_move_terminal_includes_category_prep_hints():
     )
 
 
+def test_successful_delivery_lookup_states_the_status():
+    from warranty_terminal_enrichment import _delivery_status_message
+
+    class _Ticket:
+        domain = "titanchair.com"
+
+        def get_collected(self):
+            return {
+                "delivery_lookup_kind": "order",
+                "order_number": "17129",
+                "checkout_email": "buyer@example.com",
+                "tracking_snapshot": (
+                    '{"source":"shopify","available":true,"status":"PROCESSING",'
+                    '"carrier":"","tracking_number":"","tracking_url":"",'
+                    '"eta":"Pending carrier pickup","last_event":"Order confirmed and waiting for carrier handoff."}'
+                ),
+            }
+
+    message = _delivery_status_message(_Ticket())["message"]
+    assert "confirmed and being prepared" in message
+    assert "tracking number has not been assigned" in message
+    assert "That is the latest status I could find" not in message
+
+
 def test_customer_contact_text_stays_on_the_public_warranty_address(monkeypatch):
     import warranty_common_questions as common
     import warranty_terminal_enrichment as enrich

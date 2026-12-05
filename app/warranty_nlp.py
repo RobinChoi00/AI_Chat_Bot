@@ -946,14 +946,43 @@ def _option_contradicts_customer(key: str, text: str) -> bool:
     if key == "outlet_no_power":
         if re.search(r"\boutlet\b[^.;!?]{0,20}\b(?:no|not|doesn't|does not|isn't)\b", norm):
             return False
+        if re.search(r"\b(?:has|have)\s+power\b", norm) and not re.search(r"\bno\s+power\b|\bwithout\s+power\b", norm):
+            return True
         return bool(re.search(r"\boutlet\b[^.;!?]{0,20}\b(?:works?|working|has\s+power|fine|okay|ok|good)\b", norm))
     if key == "blank_screen_commands_ok":
         return bool(re.search(r"\b(?:buttons?|commands?)\b[^.;!?]{0,18}\b(?:not|don't|do not|doesn't|does not|unresponsive|fail)", norm))
     return False
 
 
+def _label_contradicts_customer(label: str, text: str) -> bool:
+    """A button that says the opposite of the customer is not a suggestion."""
+    norm = _normalize(text)
+    pretty = _normalize(label)
+    if re.search(r"\bno\s+power\b", pretty) and re.search(r"\b(?:has|have)\s+power\b", norm):
+        return not bool(re.search(r"\bno\s+power\b|\bwithout\s+power\b", norm))
+    return False
+
+
 def _compatible_options(options: list[dict], text: str) -> list[dict]:
-    return [option for option in options if not _option_contradicts_customer(str(option.get("answer_key") or ""), text)]
+    return [
+        option for option in options
+        if not _option_contradicts_customer(str(option.get("answer_key") or ""), text)
+        and not _label_contradicts_customer(str(option.get("label") or ""), text)
+    ]
+
+
+def is_symptom_description(text: str) -> bool:
+    """A part, error, or symptom the customer is reporting, not a menu miss."""
+    raw = " ".join((text or "").strip().split())
+    if not raw or len(raw) > 240:
+        return False
+    return bool(re.search(
+        r"\b(?:errors?|faults?|sensors?|trapp\w*|heads?|necks?|remotes?|screens?|"
+        r"blanks?|powers?|heats?|heaters?|airs?|airbags?|rollers?|noises?|leaks?|"
+        r"arms?|foots?|feet|legs?|backs?|seats?|calves|calf)\b",
+        raw,
+        re.I,
+    ))
 
 
 def _explicit_check_result(options: list[dict], norm: str) -> Optional[str]:
@@ -1006,6 +1035,8 @@ def _keyword_issue_type(text: str) -> Optional[str]:
         r"\b(?:stopped\s+(?:working|moving)|shuts?\s+off|torn|ripped|not\s+getting\s+warm|clicking\s+noise)\b|"
         r"\b(?:rollers?|massage\s+(?:heads?|mechanism)|up\s+and\s+down(?:\s+motion)?)\b|"
         r"\b(?:error|err)\s*(?:code\s*)?#?\s*[a-z]?\d{1,3}\b|\b[ef]\d{1,2}\s+(?:error|code)\b|"
+        r"\b(?:keeps?\s+saying|showing|shows|display(?:s|ing)?)\b.{0,40}\b(?:error|fault)\b|"
+        r"\b(?:error|fault)\s+(?:message|code)\b|\btrapp\w*\s+error\b|"
         r"\b(?:peeling|flaking|cracked|cracking|grinding|squeak(?:s|ing|y)?|rattl(?:es?|ing)|"
         r"(?:loud|strange|weird)\s+(?:noise|sound)|not\s+inflating|won't\s+inflate|too\s+hot|"
         r"touch\s*screen|screen (?:does not|doesn't|won'?t|will not) turn)\b|"
@@ -1251,13 +1282,20 @@ _INTENSITY_NOT_FAILURE_RE = re.compile(
 _AIR_FAILURE_KEYS = frozenset({"air", "no_air", "air_blowing", "hose_issue", "footrest_or_no_air"})
 
 
+def _cue_present(cue: str, norm: str) -> bool:
+    """Match setup words without treating 'disassemble' as assembly."""
+    if cue in {"assemble", "assembly", "install", "installation"}:
+        return bool(re.search(rf"(?<!dis){re.escape(cue)}", norm))
+    return cue in norm
+
+
 def _issue_type_is_grounded(text: str, issue_type: str) -> bool:
     """Accept a model issue type only when the customer's words support it."""
     norm = _normalize(text)
     matched = [
         issue
         for issue, cues in _ISSUE_GROUNDING.items()
-        if any(cue in norm for cue in cues)
+        if any(_cue_present(cue, norm) for cue in cues)
     ]
     return matched == [issue_type]
 

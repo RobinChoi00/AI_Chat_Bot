@@ -115,7 +115,10 @@ _HALLWAY_FIT_RE = re.compile(
     r"\bfit\s+(?:through|in)\s+(?:the\s+|my\s+|a\s+)?.{0,24}\b(?:hallway|doors?|doorway|stair)|"
     r"\b(?:door|doorway|hallway)\s+width\b|"
     r"\b\d{2}(?:\.\d+)?\s*(?:\"|in(?:ch(?:es)?)?)\s+(?:wide\s+)?(?:door|doorway|hallway|opening)|"
-    r"\b(?:door|doorway|hallway|opening)\s+(?:is\s+|of\s+)?\d{2}(?:\.\d+)?\s*(?:\"|in)",
+    r"\b(?:door|doorway|hallway|opening)\s+(?:is\s+|of\s+)?\d{2}(?:\.\d+)?\s*(?:\"|in)|"
+    r"\bdisassembl\w*\b.{0,80}\b(?:door|doorway|opening|hallway|through)\b|"
+    r"\b(?:door|doorway|opening|hallway)\b.{0,80}\bdisassembl\w*\b|"
+    r"\barm\s+panels?\b.{0,60}\b(?:door|doorway|opening|disassembl)",
     re.IGNORECASE,
 )
 
