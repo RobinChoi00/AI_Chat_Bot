@@ -1043,7 +1043,8 @@ def _eta_handoff_message(text: str) -> str:
         lead = (
             "White Glove (brought inside and assembled) currently takes **up to 3 weeks**. "
             "Standard curbside is **up to 2 weeks**. "
-            "The published basic White Glove fee is **$275**. Stair carry can add **$120–$300**. "
+            "The published basic White Glove fee is **$275**. "
+            "A stair carry can add a separate fee, and this chat will not quote that amount. "
             "Crews cannot move furniture. "
             "I can't promise a calendar date, a holiday arrival, or that a specific floor is possible."
         )

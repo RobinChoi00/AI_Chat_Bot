@@ -394,7 +394,9 @@ def test_white_glove_states_published_basic_fee_and_extras():
     answer = policy_answer(TOPIC_WHITE_GLOVE, "osakiusa.com").lower()
     assert "$275" in answer
     assert "basic" in answer
-    assert "$120" in answer and "$300" in answer
+    assert "$120" not in answer
+    assert "$300" not in answer
+    assert "will not quote" in answer
     assert "not a final quote" in answer or "extra charges" in answer
 
 
