@@ -170,6 +170,7 @@ _POST_PURCHASE_RE = re.compile(
     r"\bclaim\b|"
     r"\bi\s+own\b|"
     r"\bexisting\s+order\b|\b(?:ordered|purchased|delivered)\s+chair\b|"
+    r"\bthis\s+order\b|"
     r"구매했|주문했|받았"
     r")",
     re.IGNORECASE,
@@ -243,7 +244,12 @@ def is_post_purchase(text: str) -> bool:
     raw = text or ""
     for match in _POST_PURCHASE_RE.finditer(raw):
         # A future or hypothetical "my chair" is not proof of ownership.
-        if match.group().lower() in {'my chair', 'my unit'} and is_prospective_clause_before(raw, match.start()):
+        group = match.group().lower()
+        # "If I bought one today" is a planning question, not an order already placed.
+        if is_prospective_clause_before(raw, match.start()) and (
+            group in {"my chair", "my unit"}
+            or re.search(r"\b(?:bought|ordered|purchased|received|got)\b", group)
+        ):
             continue
         if match.group().lower() == 'claim' and re.search(
             r"\b(?:not|no)\s+(?:(?:a|an|the)\s+)?(?:(?:repair|warranty)(?:\s+or\s+(?:repair|warranty))?\s+)?$",
@@ -482,6 +488,10 @@ _TOPIC_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"how\s+(?:is|does)\s+it\s+(?:delivered|ship|arrive)|"
             r"who\s+delivers|"
             r"takes?\s+(?:to\s+)?(?:ship|deliver|arrive)|"
+            r"\bby\s+(?:christmas|xmas|the\s+holidays?)\b|"
+            r"\bhow\s+fast\b.{0,40}\b(?:get|receive|have)\b|"
+            r"\bafter\s+placing\b.{0,30}\border\b|"
+            r"\bprojected\s+delivery\b|"
             r"\bshipping\b|\bdelivery\b|"
             r"\b(?:what\s+if|if)\s+(?:it|the\s+chair|my\s+chair)\s+(?:arrives|comes|is\s+delivered)\s+(?:damaged|broken)\b|"
             r"배송|택배"
@@ -692,7 +702,7 @@ def _shipping_answer(domain: str, message: str = "") -> str:
             f"whether your order can ship later.\n\nFor planning: {timing}\n\nFull details: {url}"
         )
     if re.search(r"\b(?:zip|postal)\b|\b\d{5}\b", raw, re.I) and re.search(
-        r"\b(?:estimat\w*|how\s+long|when|time|days?|arriv\w*|eta)\b", raw, re.I,
+        r"\b(?:estimat\w*|how\s+long|when|time|days?|arriv\w*|eta|christmas|xmas|holiday)\b", raw, re.I,
     ):
         return (
             f"I can't calculate a delivery date for a specific ZIP code. {timing}\n\n"

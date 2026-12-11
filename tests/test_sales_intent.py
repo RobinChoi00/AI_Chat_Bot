@@ -124,6 +124,19 @@ def test_eta_and_delivery_promise_route_to_human():
         assert intent.is_handoff, text
 
 
+def test_planning_questions_use_published_timing_and_existing_orders_do_not():
+    planned = classify("wondering if i can get this chair by christmas?")
+    assert planned.label == INTENT_PREPURCHASE_POLICY
+    assert not planned.is_handoff
+    owned = classify("Will I receive this order by Christmas?")
+    assert owned.label == INTENT_ORDER_STATUS
+    arrival = handoff_message(classify("when will it arrive"), customer_text="when will it arrive")
+    assert "up to 2 weeks" in arrival
+    assert "up to 3 weeks" in arrival
+    assert "zip" not in arrival.lower()
+    assert "ext. 2" in arrival
+
+
 def test_shipping_policy_questions_are_answered_not_handed_off():
     """Published policy has an answer, so a shopper should get one."""
     for text in ["do you offer free shipping", "how much is shipping", "curbside?", "how long does shipping take"]:

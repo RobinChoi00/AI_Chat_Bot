@@ -1266,7 +1266,7 @@ def _warranty_submit_capture_reply(email: str, prefs: Optional[dict]) -> SalesRe
     )
 
 
-def _handoff_reply(intent: SalesIntent) -> SalesReply:
+def _handoff_reply(intent: SalesIntent, *, message: str = "") -> SalesReply:
     if intent.label == INTENT_HUMAN:
         from config import SUPPORT_BUSINESS_HOURS
 
@@ -1285,7 +1285,7 @@ def _handoff_reply(intent: SalesIntent) -> SalesReply:
         )
     if intent.label in {INTENT_WARRANTY_REDIRECT, INTENT_PARTS_TECHNICIAN}:
         return _warranty_submit_offer_reply(intent.label)
-    reply = handoff_message(intent) or (
+    reply = handoff_message(intent, customer_text=message) or (
         "Let me connect you with a human. Share your **email** and someone "
         "from our team will reach out within one business day."
     )
@@ -5750,7 +5750,7 @@ def _respond_turn(
         if intent.label == INTENT_HUMAN:
             return _finalize_flow_stage(_handoff_reply(intent))
         if intent.label in HANDOFF_INTENTS and intent.label != INTENT_DISCOUNT:
-            return _finalize_flow_stage(_handoff_reply(intent))
+            return _finalize_flow_stage(_handoff_reply(intent, message=message or ""))
         if intent.label == INTENT_DISCOUNT:
             return _finalize_flow_stage(
                 _attach_human_footer(
@@ -5903,7 +5903,7 @@ def _respond_turn(
 
     if intent.label in HANDOFF_INTENTS:
         reply = (_owner_warranty_reply(message, prefs, intent) if intent.label == INTENT_WARRANTY_REDIRECT
-                 else _handoff_reply(intent))
+                 else _handoff_reply(intent, message=message or ""))
         return _finalize_flow_stage(reply)
 
     if not payload and (prefs or {}).get('recommend_prefs') and not _guess_model_from_text(message) and re.search(

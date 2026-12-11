@@ -153,6 +153,43 @@ def test_opening_questions_answer_the_sentence():
     assert "installation video" not in height.lower()
     assert "won't invent a user-height limit" in height
 
+    fast = try_factual_common_question(
+        _MENU, "After placing order how fast will i get it?", ticket=_Ticket(),
+    )
+    assert fast is not None
+    assert "up to 2 weeks" in fast.lower()
+    assert "which area do you need help with" not in fast.lower()
+
+    pieces = try_factual_common_question(
+        _MENU,
+        "Titan Pro 4D Astro is 30.5 inches wide assembled. What are the unassembled dimensions?",
+        ticket=_Ticket(),
+    )
+    assert pieces is not None
+    assert "don't have a published unassembled" in pieces.lower()
+    assert "standing width" in pieces.lower()
+    assert "not the size in pieces" in pieces.lower()
+
+    part = try_factual_common_question(
+        _MENU,
+        "I am seeking a paid parts-only purchase of one footrest D-clip",
+        ticket=_Ticket(),
+    )
+    assert part is not None
+    assert "sales" in part.lower()
+    assert "can't attach a pdf" not in part.lower()
+
+    box = try_factual_common_question(_MENU, "what is in the box", ticket=_Ticket())
+    assert box is not None
+    assert "won't guess the pieces" in box.lower()
+
+    mexico = try_factual_common_question(
+        _MENU, "Costo ya en mexico con envio", ticket=_Ticket(),
+    )
+    assert mexico is not None
+    assert "mexico" in mexico.lower()
+    assert "don't have a published" in mexico.lower()
+
 
 def test_warranty_length_cites_published_page_and_does_not_approve():
     msg = try_factual_common_question(

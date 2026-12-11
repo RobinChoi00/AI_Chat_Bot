@@ -100,8 +100,9 @@ _PRODUCT_MEDIA_RE = re.compile(r"\b(?:photos?|pictures?|images?|videos?|demo(?:n
 _WHITE_GLOVE_POLICY_RE = re.compile(
     r"\bwhite[- ]?glove\b.{0,90}\b("
     r"include|included|assembly|install|set\s*up|living\s+room|packaging|"
-    r"what(?:'s| is) (?:included|in)|fee|cost|\$\d"
+    r"what(?:'s| is) (?:included|in)|fee|cost|\$\d|deliver"
     r")|"
+    r"\bwhite[- ]?glove\b|"
     r"\b("
     r"include|included|assembly|install|set\s*up|what(?:'s| is) included"
     r").{0,90}\bwhite[- ]?glove\b",
@@ -202,6 +203,12 @@ _DELIVERY_INQUIRY_RE = re.compile(
     r"\bfedex\b|\bups\b|\busps\b|"
     r"in\s+transit|"
     r"where(?:'?s|\s+is)\s+my\s+(?:order|chair|package|shipment)|"
+    r"when\s+will\s+my\s+(?:chair|order|package|shipment)\b.{0,40}\b(?:delivered|shipped|arrive|here)|"
+    r"when\s+will\s+it\s+be\s+shipped|"
+    r"why\s+can(?:not|'t)\s+i\s+track|"
+    r"how\s+come\s+my\s+order|"
+    r"my\s+order\s+(?:hasn'?t|has\s+not|gasnt|hasnt|didn'?t)|"
+    r"(?:my|this)\s+order\b.{0,40}\b(?:christmas|xmas|track|shipped|delivered)|"
     r"when\s+will\s+it\s+(?:arrive|deliver|ship)|"
     r"how\s+long.{0,40}(?:ship|deliver|arriv)|"
     r"late\s+deliver|"
@@ -279,7 +286,11 @@ def is_pre_purchase_sales(text: str) -> bool:
         return False
     if _PRE_PURCHASE_SALES_RE.search(raw):
         return True
-    if _WHITE_GLOVE_POLICY_RE.search(raw):
+    if _WHITE_GLOVE_POLICY_RE.search(raw) and not re.search(
+        r"\b(?:damag|broken|missing|scratch|dent)\w*\b",
+        raw,
+        re.I,
+    ):
         return True
     if _HALLWAY_FIT_RE.search(raw) and not re.search(
         r"\b(?:damaged|broken|crushed|dented|missing)\b",

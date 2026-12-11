@@ -329,3 +329,48 @@ def sales_artifact_health() -> dict:
         "doorway_models": len(doorway_models),
         "files": snapshot,
     }
+
+
+def _standing_width_inches(spec: ModelFitSpec) -> Optional[float]:
+    for label, value in spec.details:
+        if label != "Standing width":
+            continue
+        match = re.search(r"(\d+(?:\.\d+)?)", value or "")
+        if match:
+            return float(match.group(1))
+    return None
+
+
+def summarize_standing_width_at_most(limit_in: float) -> str:
+    """Name the narrowest active chairs at or under a published standing width."""
+    from sales_catalog import list_active_products  # noqa: WPS433
+
+    rows: list[tuple[float, str]] = []
+    seen: set[str] = set()
+    for product in list_active_products():
+        name = str(getattr(product, "display_name", "") or "").strip()
+        if not name or name in seen:
+            continue
+        spec = lookup_fit_spec(name)
+        width = _standing_width_inches(spec) if spec is not None else None
+        if width is None or width > limit_in:
+            continue
+        seen.add(name)
+        rows.append((width, name))
+    rows.sort()
+    if not rows:
+        return (
+            f"No active chair publishes a standing width of **{limit_in:g} inches** or less. "
+            "I won't guess a fit from a width that is not on the spec sheet."
+        )
+    shown = rows[:6]
+    lines = [
+        f"**{len(rows)}** active chairs publish a standing width of **{limit_in:g} inches** or less. "
+        "These are upright chair widths from the spec sheet, not the boxed size and not a doorway-fit guarantee.",
+        "Narrowest published standing widths:",
+    ]
+    for width, name in shown:
+        lines.append(f"- **{name}**: **{width:g} in**")
+    if len(rows) > len(shown):
+        lines.append(f"There are {len(rows) - len(shown)} more. Name a model and I can check that one.")
+    return "\n".join(lines)

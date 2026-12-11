@@ -944,11 +944,41 @@ def published_source_reply(message: str, data: dict):
     )
 
 
+_NARROW_CATALOG_RE = re.compile(
+    r"\b(?:under|less\s+than|narrower\s+than|at\s+most|max(?:imum)?(?:\s+of)?)\s+"
+    r"(\d{2}(?:\.\d+)?)\s*(?:\"|in\b|inch(?:es)?)",
+    re.I,
+)
+
+
+def narrow_catalog_reply(message: str, data: dict):
+    """List published standing widths at or under the inches the shopper named."""
+    raw = message or ""
+    if _guess_named_model(raw):
+        return None
+    match = _NARROW_CATALOG_RE.search(raw)
+    if match is None or not re.search(r"\b(?:wide|width|narrow)\b", raw, re.I):
+        return None
+    from sales_spec_index import summarize_standing_width_at_most  # noqa: WPS433
+
+    text = summarize_standing_width_at_most(float(match.group(1)))
+    return _reply(text, intent="specs", tools=["catalog.standing_width"])
+
+
+def _guess_named_model(raw: str):
+    try:
+        from sales_agent import _guess_model_from_text  # noqa: WPS433
+
+        return _guess_model_from_text(raw)
+    except Exception:
+        return None
+
+
 def followup_reply(message: str, prefs: Optional[dict], *, domain: str):
     """Context-grounded shopping follow-up, or ``None`` to continue normal routing."""
     data = prefs or {}
     for handler in (published_source_reply, focused_height_limit_reply, label_location_reply, concept_reply,
-                    named_width_reply, named_model_fit_reply, capacity_list_reply,
+                    narrow_catalog_reply, named_width_reply, named_model_fit_reply, capacity_list_reply,
                     shortlist_feature_reply, saved_users_height_reply):
         reply = handler(message, data)
         if reply is not None:

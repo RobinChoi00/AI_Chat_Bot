@@ -148,7 +148,8 @@ _WHITE_GLOVE_RE = re.compile(
     r")|"
     r"\b("
     r"include|included|assembly|what(?:'s| is) included"
-    r").{0,90}\bwhite[- ]?glove\b",
+    r").{0,90}\bwhite[- ]?glove\b|"
+    r"\bwhite[- ]?glove\b",
     re.I,
 )
 _BLUETOOTH_PAIR_RE = re.compile(
@@ -199,6 +200,32 @@ _CHAIR_HEIGHT_RE = re.compile(
     r"\bheights?\s+(?:requirement|clearance|minimum|of the chair)\b|"
     r"\bhow\s+(?:tall|high)\s+is\b|"
     r"\bminimum\s+height\b",
+    re.I,
+)
+_UNASSEMBLED_DIMENSION_RE = re.compile(
+    r"\b(?:unassembled|disassembled|in pieces|boxed|carton)\b.{0,40}"
+    r"\b(?:dimension|size|width|measurement)s?\b|"
+    r"\b(?:dimension|size|width|measurement)s?\b.{0,40}"
+    r"\b(?:unassembled|disassembled|in pieces|boxed)\b",
+    re.I,
+)
+_PARTS_PURCHASE_RE = re.compile(
+    r"\b(?:parts?[-\s]?only|paid\s+parts?|d-?clip|retaining\s+lock)\b|"
+    r"\b(?:buy|purchase|order)\b.{0,40}\b(?:spare\s+)?parts?\b",
+    re.I,
+)
+_BOX_CONTENTS_RE = re.compile(
+    r"\bwhat(?:'s| is|s)\s+in\s+the\s+box\b|\bbox\s+contents\b|"
+    r"\bwhat\s+comes\s+in\s+the\s+box\b",
+    re.I,
+)
+_NARROW_MODEL_RE = re.compile(
+    r"\b(?:under|less\s+than|narrower\s+than|at\s+most)\s+"
+    r"(\d{2}(?:\.\d+)?)\s*(?:\"|in\b|inch(?:es)?)",
+    re.I,
+)
+_DISCOUNT_CODE_RE = re.compile(
+    r"\b(?:discount|promo|coupon)\s+code\b|c[oó]digo\s+de\s+descuento|\bdescuento\b",
     re.I,
 )
 _ASSEMBLY_HOWTO_RE = re.compile(
@@ -294,6 +321,10 @@ _PREPURCHASE_SHIP_ETA_RE = re.compile(
     r"\b(?:when|how\s+soon)\b.{0,48}\b(?:arriv\w*|ship\w*|deliver\w*|get\s+(?:it|here|the\s+chair)|receive)\b"
     r".{0,40}\bif\s+i\s+(?:buy|order|purchase)\b|"
     r"\bwhen\s+can\s+i\s+get\b.{0,40}\b(?:chair|it)\b.{0,40}\bif\s+i\s+(?:buy|order|purchase)\b|"
+    r"\bhow\s+fast\b.{0,40}\b(?:get|receive|have)\b|"
+    r"\bafter\s+placing\b.{0,30}\border\b|"
+    r"\bprojected\s+delivery\b|"
+    r"\bby\s+(?:christmas|xmas|the\s+holidays?)\b|"
     r"\blead\s+time\b|\bshipping\s+time\b|\bdelivery\s+time\b|\btransit\s+time\b",
     re.I,
 )
@@ -817,7 +848,8 @@ def _is_prepurchase_ship_eta_question(text: str) -> bool:
         return False
     if re.search(
         r"\b(?:tracking|track(?:ing)?\s+(?:number|my)|fedex|ups|usps|my\s+order|"
-        r"where\s+is\s+my|in\s+transit|never\s+arrived)\b",
+        r"where\s+is\s+my|in\s+transit|never\s+arrived|my\s+chair|"
+        r"(?:my|this)\s+order|can(?:not|'t)\s+i\s+track)\b",
         raw,
         re.I,
     ):
@@ -855,6 +887,109 @@ def _is_assembly_howto(text: str) -> bool:
     return bool(_ASSEMBLY_HOWTO_RE.search(raw))
 
 
+def _white_glove_is_policy(text: str) -> bool:
+    raw = text or ""
+    if re.search(r"\b(?:damag|broken|missing|scratch|dent)\w*\b", raw, re.I):
+        return False
+    return bool(_WHITE_GLOVE_RE.search(raw))
+
+
+def _named_models(text: str, ticket=None) -> list[str]:
+    models: list[str] = []
+    try:
+        from product_catalog import resolve_model_name  # noqa: WPS433
+
+        chunks = re.split(r"\band\b|,|&", text or "", flags=re.I)
+        for chunk in [text, *chunks]:
+            named = resolve_model_name(chunk or "")
+            if named and named not in models:
+                models.append(named)
+    except Exception:
+        pass
+    if not models:
+        saved = str(getattr(ticket, "model_name", "") or "").strip()
+        if saved:
+            models.append(saved)
+    return models
+
+
+def _detail(spec, label: str) -> str:
+    if spec is None:
+        return ""
+    for key, value in spec.details:
+        if key == label and str(value or "").strip():
+            return str(value).strip()
+    return ""
+
+
+def _unassembled_dimension_answer(text: str, ticket=None) -> str:
+    """Say when a boxed or in-pieces size is not on the sheet."""
+    try:
+        from sales_spec_index import lookup_fit_spec  # noqa: WPS433
+    except Exception:
+        lookup_fit_spec = None  # type: ignore
+    models = _named_models(text, ticket)
+    lines: list[str] = []
+    if not models:
+        lines.append("Tell me the chair model and I can check the published sizes.")
+    for model in models:
+        spec = lookup_fit_spec(model) if lookup_fit_spec else None
+        label = spec.name if spec is not None and spec.name else model
+        lines.append(f"I don't have a published unassembled or boxed size for **{label}**.")
+        standing = _detail(spec, "Standing width")
+        door = _detail(spec, "Minimum doorway (assembled)")
+        apart = _detail(spec, "Minimum doorway (disassembled)")
+        if standing:
+            lines.append(
+                f"Published standing width (the upright chair, not the size in pieces): **{standing}**"
+            )
+        if door:
+            lines.append(f"Published assembled doorway: **{door}**")
+        if apart:
+            lines.append(f"Published disassembled doorway: **{apart}**")
+        else:
+            lines.append("A disassembled doorway width is not published for this model.")
+    lines.append("I won't use the standing width as the unassembled dimension.")
+    return "\n".join(lines)
+
+
+def _parts_purchase_answer() -> str:
+    return (
+        "A paid parts purchase is handled by **Sales**, not as a warranty approval. "
+        "This chat has not reserved or shipped a part.\n\n"
+        f"Call **Sales at {SALES_PHONE}** with the part name, the chair model, and a photo. "
+        "I won't send a manual in place of that request."
+    )
+
+
+def _box_contents_answer() -> str:
+    return (
+        "I don't have a published box-contents list in this chat, so I won't guess the pieces. "
+        "The manual for the exact model is at "
+        "[https://www.otasupport.com](https://www.otasupport.com)."
+    )
+
+
+def _narrow_model_answer(text: str) -> str:
+    match = _NARROW_MODEL_RE.search(text or "")
+    if match is None:
+        return _sales_redirect_answer("Choosing a chair by width")
+    try:
+        from sales_spec_index import summarize_standing_width_at_most  # noqa: WPS433
+
+        return summarize_standing_width_at_most(float(match.group(1)))
+    except Exception:
+        return _sales_redirect_answer("Choosing a chair by width")
+
+
+def _discount_code_answer() -> str:
+    return (
+        "I can't create or share a discount code from this chat.\n\n"
+        f"Call **Sales at {SALES_PHONE}** and they can tell you which published offers apply. "
+        "I won't invent a percent off or a coupon."
+    )
+
+
 def is_sales_bound_opening_question(text: str) -> bool:
     """Policy/sales openings — answer these without the install/delivery/defect menu."""
     raw = (text or "").strip()
@@ -865,7 +1000,12 @@ def is_sales_bound_opening_question(text: str) -> bool:
         or _HALLWAY_FIT_RE.search(raw)
         or _UNASSEMBLED_SHIP_RE.search(raw)
         or _CHAIR_HEIGHT_RE.search(raw)
-        or _WHITE_GLOVE_RE.search(raw)
+        or _UNASSEMBLED_DIMENSION_RE.search(raw)
+        or _PARTS_PURCHASE_RE.search(raw)
+        or _BOX_CONTENTS_RE.search(raw)
+        or _NARROW_MODEL_RE.search(raw)
+        or _DISCOUNT_CODE_RE.search(raw)
+        or _white_glove_is_policy(raw)
         or _is_assembly_howto(raw)
         or _WARRANTY_REGISTER_RE.search(raw)
         or _ACCESSORY_COMPAT_RE.search(raw)
@@ -907,13 +1047,18 @@ def looks_like_factual_common_question(text: str) -> bool:
         or _CASE_STATUS_RE.search(raw)
         or _PHONE_RE.search(raw)
         or _MODEL_WHERE_RE.search(raw)
-        or _WHITE_GLOVE_RE.search(raw)
+        or _white_glove_is_policy(raw)
         or _is_bluetooth_pairing_howto(raw)
         or _FSA_RECEIPT_RE.search(raw)
         or _HALLWAY_FIT_RE.search(raw)
         or _MANUAL_REQUEST_RE.search(raw)
         or _UNASSEMBLED_SHIP_RE.search(raw)
         or _CHAIR_HEIGHT_RE.search(raw)
+        or _UNASSEMBLED_DIMENSION_RE.search(raw)
+        or (_PARTS_PURCHASE_RE.search(raw) and not _is_owned_defect_context(raw))
+        or _BOX_CONTENTS_RE.search(raw)
+        or (_NARROW_MODEL_RE.search(raw) and re.search(r"\b(?:wide|width|narrow)\b", raw, re.I))
+        or _DISCOUNT_CODE_RE.search(raw)
         or _is_assembly_howto(raw)
         or _is_air_intensity_question(raw)
         or _WARRANTY_REGISTER_RE.search(raw)
@@ -961,7 +1106,7 @@ def try_factual_common_question(
         or _EXTENDED_COVER_RE.search(raw)
     ):
         return _join(_warranty_length_answer(domain), node)
-    if _WHITE_GLOVE_RE.search(raw):
+    if _white_glove_is_policy(raw):
         return _join_without_issue_menu(_white_glove_answer(domain), node)
     if _is_bluetooth_pairing_howto(raw):
         return _join(_bluetooth_pair_answer(), node)
@@ -996,6 +1141,16 @@ def try_factual_common_question(
         return _join_without_issue_menu(
             _sales_redirect_answer("Showroom / dealer demos"), node
         )
+    if _UNASSEMBLED_DIMENSION_RE.search(raw):
+        return _join_without_issue_menu(_unassembled_dimension_answer(raw, ticket), node)
+    if _PARTS_PURCHASE_RE.search(raw) and not _is_owned_defect_context(raw):
+        return _join_without_issue_menu(_parts_purchase_answer(), node)
+    if _BOX_CONTENTS_RE.search(raw):
+        return _join_without_issue_menu(_box_contents_answer(), node)
+    if _NARROW_MODEL_RE.search(raw) and re.search(r"\b(?:wide|width|narrow)\b", raw, re.I):
+        return _join_without_issue_menu(_narrow_model_answer(raw), node)
+    if _DISCOUNT_CODE_RE.search(raw):
+        return _join_without_issue_menu(_discount_code_answer(), node)
     if _HALLWAY_FIT_RE.search(raw):
         return _join_without_issue_menu(_hallway_fit_answer(raw, ticket), node)
     if _CHAIR_HEIGHT_RE.search(raw):
@@ -1030,6 +1185,22 @@ def try_factual_common_question(
         return _join(_phone_answer(), node)
     if _MODEL_WHERE_RE.search(raw):
         return _join(_model_where_answer(), node)
+    try:
+        from sales_policy import (  # noqa: WPS433
+            TOPIC_INTERNATIONAL,
+            TOPIC_REMOTE_SHIPPING,
+            TOPIC_RESTRICTED_REGION,
+            detect_topic,
+            policy_answer,
+        )
+
+        topic = detect_topic(raw)
+        if topic in {TOPIC_INTERNATIONAL, TOPIC_REMOTE_SHIPPING, TOPIC_RESTRICTED_REGION}:
+            answer = policy_answer(topic, domain, raw)
+            if answer:
+                return _join_without_issue_menu(answer, node)
+    except Exception:
+        pass
     return None
 
 

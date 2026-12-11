@@ -2136,8 +2136,30 @@ def _try_opening_question_payload(
             engine, ticket_id, media, customer_text=message, hide_workflow_options=True, offer_workflow_resolution=False,
         )
     factual = try_factual_common_question(_OPENING_ISSUE_NODE, message, ticket=stub)
+    policy_backed = False
+    if factual is None:
+        from sales_policy import (  # noqa: WPS433
+            TOPIC_INTERNATIONAL,
+            TOPIC_REMOTE_SHIPPING,
+            TOPIC_RESTRICTED_REGION,
+            TOPIC_SHIPPING,
+            TOPIC_WHITE_GLOVE,
+            detect_topic,
+            policy_answer,
+        )
+
+        topic = detect_topic(message)
+        if topic in {
+            TOPIC_SHIPPING,
+            TOPIC_WHITE_GLOVE,
+            TOPIC_INTERNATIONAL,
+            TOPIC_REMOTE_SHIPPING,
+            TOPIC_RESTRICTED_REGION,
+        }:
+            factual = policy_answer(topic, domain, message)
+            policy_backed = factual is not None
     if factual:
-        hide_menu = is_sales_bound_opening_question(message)
+        hide_menu = policy_backed or is_sales_bound_opening_question(message)
         ticket_id = (
             _open_session_ticket(engine, session_id, domain)
             if hide_menu

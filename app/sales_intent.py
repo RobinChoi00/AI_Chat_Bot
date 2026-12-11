@@ -233,7 +233,8 @@ _DISCOUNT_RE = re.compile(
     r"(?:lowest\s+)?price\s+guarantee|"
     r"can\s+i\s+get\s+(?:it\s+)?cheaper|"
     r"financing|monthly\s+payment|payment\s+plan|"
-    r"할인|쿠폰|프로모"
+    r"할인|쿠폰|프로모|"
+    r"descuento|c[oó]digo\s+de\s+descuento"
     r")\b|"
     r"코스트코.{0,16}(?:가격|할인|비싸|더\s*싸)|왜\s*더\s*비싸"
     r")",
@@ -298,6 +299,12 @@ _ORDER_STATUS_RE = re.compile(
     r"tracking(?:\s+(?:number|my|#))?|"
     r"track\s+(?:number|my|order|package|shipment|#)|"
     r"where(?:'?s|\s+is)\s+my\s+(?:order|package|chair|shipment)|"
+    r"when\s+will\s+my\s+(?:chair|order|package|shipment)\b.{0,30}\b(?:be\s+)?(?:delivered|shipped|arrive|here)|"
+    r"why\s+can(?:not|'t)\s+i\s+track|"
+    r"how\s+come\s+my\s+order|"
+    r"(?:christmas|xmas|receiv\w*|where|when|track\w*|shipped|delivered).{0,40}(?:my|this)\s+order|"
+    r"(?:my|this)\s+order.{0,50}(?:christmas|xmas|receiv\w*|where|when|track\w*|shipped|delivered)|"
+    r"my\s+order\s+(?:hasn'?t|has\s+not|gasnt|hasnt|didn'?t|never)|"
     r"order\s+(?:#|number)\s*[a-z0-9]|"
     r"my\s+order\s+(?:status|update)|fedex|ups|usps|"
     r"in\s+transit"
@@ -1022,7 +1029,34 @@ def warranty_self_serve_contact_message() -> str:
     return _WARRANTY_SERVICE_CONTACT
 
 
-def handoff_message(intent: SalesIntent) -> Optional[str]:
+def _eta_handoff_message(text: str) -> str:
+    """Published lead time, then the refusal to promise a date or look up an order."""
+    raw = text or ""
+    owned = bool(re.search(
+        r"\b(?:my\s+(?:chair|order|package|shipment)|already\s+ordered|i\s+(?:just\s+)?ordered|tracking)\b",
+        raw,
+        re.I,
+    ))
+    if owned:
+        return _SALES_DELIVERY_CONTACT
+    if re.search(r"\bwhite[- ]?glove\b|\bstairs?\b|\bfloor\b", raw, re.I):
+        lead = (
+            "White Glove (brought inside and assembled) currently takes **up to 3 weeks**. "
+            "Standard curbside is **up to 2 weeks**. "
+            "The published basic White Glove fee is **$275**. Stair carry can add **$120–$300**. "
+            "Crews cannot move furniture. "
+            "I can't promise a calendar date, a holiday arrival, or that a specific floor is possible."
+        )
+    else:
+        lead = (
+            "Standard curbside delivery currently takes **up to 2 weeks**, and White Glove "
+            "(brought inside and assembled) **up to 3 weeks**. "
+            "I can't promise a specific calendar date or a holiday arrival from this chat."
+        )
+    return f"{lead}\n\n{_SALES_DELIVERY_CONTACT}"
+
+
+def handoff_message(intent: SalesIntent, *, customer_text: str = "") -> Optional[str]:
     """Return the safe, non-committal reply for a handoff intent.
 
     OsakiUSA Sales (Tidio) policy:
@@ -1037,7 +1071,9 @@ def handoff_message(intent: SalesIntent) -> Optional[str]:
         return ("Sales can help locate an invoice or receipt for your existing order. "
                 "Please provide your **order number** and **checkout email**. "
                 "This chat has not retrieved or issued an invoice.\n\n" + _phone_directory())
-    if label in (INTENT_ETA_SHIPPING, INTENT_ORDER_STATUS):
+    if label == INTENT_ETA_SHIPPING:
+        return _eta_handoff_message(customer_text)
+    if label == INTENT_ORDER_STATUS:
         return _SALES_DELIVERY_CONTACT
     if label in (
         INTENT_WARRANTY_REDIRECT,
