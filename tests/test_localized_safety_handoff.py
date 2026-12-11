@@ -6,6 +6,12 @@ from tests.test_warranty_conversation import chat
 import warranty_notification_jobs as jobs
 
 
+@pytest.fixture(autouse=True)
+def _smtp_handoff_channel(monkeypatch):
+    """These tests stub the SMTP sender, so select SMTP over the Freshdesk default."""
+    monkeypatch.setenv("WARRANTY_HANDOFF_CHANNEL", "smtp")
+
+
 @pytest.mark.parametrize("language,report,required", [
     ("es", "Se ven llamas debajo de mi silla.", "Deje de usar la silla"),
     ("ko", "의자 아래에서 연기가 나고 있어요.", "사용을"),

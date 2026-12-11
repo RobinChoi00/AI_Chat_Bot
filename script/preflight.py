@@ -11,6 +11,7 @@ from urllib.parse import urlparse
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from app.freshdesk_handoff_settings import create_switch_on, handoff_channel, routing_problems
 from script.verify_model_upgrade import ProbeFailure, load_profile
 
 
@@ -137,6 +138,19 @@ def main() -> int:
         for key in ("FRESHDESK_DOMAIN", "FRESHDESK_API_KEY"):
             if not os.getenv(key, "").strip():
                 errors.append(f"{key} is required when Freshdesk case creation is enabled")
+
+    # New human-support handoffs, safety reports included, go to Freshdesk
+    # unless WARRANTY_HANDOFF_CHANNEL=smtp. With incomplete routing every one
+    # of them fails permanently instead of reaching staff.
+    if handoff_channel() == "freshdesk":
+        if not create_switch_on():
+            warnings.append(
+                "WARRANTY_FRESHDESK_CREATE_CASE is not 1, so new human-support and safety "
+                "handoffs will not reach staff; turn it back on or set WARRANTY_HANDOFF_CHANNEL=smtp"
+            )
+        else:
+            for problem in routing_problems():
+                errors.append(f"Freshdesk handoff routing: {problem} (or set WARRANTY_HANDOFF_CHANNEL=smtp)")
 
     if not os.getenv("BACKUP_S3_URI", "").strip():
         warnings.append("BACKUP_S3_URI is empty; backups will remain on the same host")

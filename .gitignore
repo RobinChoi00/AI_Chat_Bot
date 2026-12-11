@@ -73,3 +73,8 @@ rc_audio_cache/
 uploaded_evidence/
 backups/
 logs/
+
+# Local quality dumps, tool caches, and a Next.js agent note recreated by next dev
+.cursor-tmp/
+/node_modules/
+frontend/AGENTS.md

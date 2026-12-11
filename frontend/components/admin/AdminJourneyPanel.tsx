@@ -3,6 +3,7 @@ import type { JourneyMetrics } from "@/lib/adminTypes";
 function stageLabel(value: string): string {
   if (value === "lead_delivery") return "Lead email submission";
   if (value === "delivery") return "Delivery lookup";
+  if (value === "sales_chat") return "Sales chat handoff (shown → opened)";
   if (value === "response") return "API response";
   return value.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }

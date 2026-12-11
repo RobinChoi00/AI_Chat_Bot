@@ -569,7 +569,7 @@
           "message": "I have an Osaki 4000xt that I need a replacement remote for but I also found a connection that does not seem to have a mate to connect to",
           "expect": {
             "expected_intent": "parts_technician",
-            "expected_handoff": true,
+            "expected_handoff": false,
             "contains_any": [
               "parts",
               "warranty",
@@ -588,7 +588,7 @@
           "message": "I need a replacement remote for my OS-4000XT, not a new chair",
           "expect": {
             "expected_intent": "parts_technician",
-            "expected_handoff": true,
+            "expected_handoff": false,
             "max_products": 0,
             "not_contains": [
               "Shop:",

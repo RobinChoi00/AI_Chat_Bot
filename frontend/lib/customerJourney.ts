@@ -1,7 +1,7 @@
 import { v4 as uuidv4 } from "uuid";
 import { sendCustomerJourneyEvent } from "./api";
 
-export type JourneyStage = "consent" | "email" | "model" | "issue" | "help" | "outcome" | "evidence" | "handoff" | "delivery" | "resume" | "response" | "recommendation" | "lead";
+export type JourneyStage = "consent" | "email" | "model" | "issue" | "help" | "outcome" | "evidence" | "handoff" | "delivery" | "resume" | "response" | "recommendation" | "lead" | "sales_chat";
 export type JourneyEvent = "shown" | "completed" | "failed" | "resumed" | "requested" | "skipped";
 
 /** Browser-reported UI events; never include customer content or identity fields. */

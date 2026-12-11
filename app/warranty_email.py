@@ -24,6 +24,7 @@ from config import (
     SMTP_PORT,
     SMTP_SERVER,
     WARRANTY_BUSINESS_HOURS,
+    WARRANTY_CUSTOMER_FROM,
     WARRANTY_EVIDENCE_NOTIFY_RECIPIENTS,
     WARRANTY_PHONE,
     WARRANTY_PUBLIC_EMAIL,
@@ -911,7 +912,7 @@ def send_customer_receipt_email(
     )
 
     msg = MIMEMultipart()
-    msg["From"] = EMAIL_SENDER
+    msg["From"] = WARRANTY_CUSTOMER_FROM or EMAIL_SENDER
     msg["To"] = to_email
     msg["Reply-To"] = WARRANTY_PUBLIC_EMAIL
     msg["Subject"] = subject
@@ -1022,7 +1023,7 @@ def send_admin_decision_customer_email(
     )
 
     msg = MIMEMultipart()
-    msg["From"] = EMAIL_SENDER
+    msg["From"] = WARRANTY_CUSTOMER_FROM or EMAIL_SENDER
     msg["To"] = to_email
     msg["Reply-To"] = WARRANTY_PUBLIC_EMAIL
     msg["Subject"] = subject

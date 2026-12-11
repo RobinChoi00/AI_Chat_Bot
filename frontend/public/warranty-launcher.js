@@ -409,7 +409,37 @@
     setTidioOpen(false);
   }
 
+  function salesChatAvailable() {
+    return !!(window.tidioChatApi && typeof window.tidioChatApi.open === "function");
+  }
+
+  // Tell the warranty chat whether this page has the Sales chat, so it only
+  // offers a "Chat with Sales" button that can work here.
+  function announceHost() {
+    if (!chatOrigin || !frame.contentWindow) return;
+    try {
+      frame.contentWindow.postMessage(
+        { type: "osaki-warranty-host", salesChat: salesChatAvailable() },
+        chatOrigin
+      );
+    } catch (_e) {
+      /* ignore */
+    }
+  }
+
+  function openSalesChat() {
+    if (!salesChatAvailable()) return;
+    closePanel();
+    try {
+      if (typeof window.tidioChatApi.show === "function") window.tidioChatApi.show();
+      window.tidioChatApi.open();
+    } catch (_e) {
+      /* ignore */
+    }
+  }
+
   function bindTidioEvents() {
+    announceHost();
     function onOpen() {
       tidioOpenByEvent = true;
       setTidioOpen(true);
@@ -455,6 +485,21 @@
   } catch (_originErr) {
     chatOrigin = "";
   }
+
+  frame.addEventListener("load", announceHost);
+
+  window.addEventListener("message", function (e) {
+    if (!e.data || !chatOrigin || e.origin !== chatOrigin) return;
+    if (e.source !== frame.contentWindow) return;
+    if (e.data.type === "osaki-warranty-host-query") {
+      announceHost();
+      return;
+    }
+    if (e.data.type === "osaki-warranty-open-sales-chat") {
+      openSalesChat();
+      return;
+    }
+  });
 
   window.addEventListener("message", function (e) {
     if (!e.data || e.data.type !== "osaki-warranty-open-link") return;

@@ -11,7 +11,14 @@ from __future__ import annotations
 
 import os
 
+import dotenv
 import pytest
+
+# Run every test the way CI does: without the developer .env. config.py and
+# main.py call load_dotenv(override=True), which would load live SMTP, OpenAI
+# and helpdesk credentials and replace the test values set below. Patched here
+# because conftest is imported before any app module.
+dotenv.load_dotenv = lambda *args, **kwargs: False
 
 # CI has no .env. main.py refuses to import without these, and the sales
 # lead path imports it while sending a summary email.

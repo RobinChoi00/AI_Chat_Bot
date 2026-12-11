@@ -1246,9 +1246,12 @@ def test_sales_representative_handoff_uses_sales_extension(client):
     )
     assert resp.status_code == 200, resp.text
     data = resp.json()
-    assert data.get("handoff", {}).get("requested") is True
-    assert data["handoff"]["department"] == "sales"
-    assert data["handoff"]["phone"].endswith("ext. 2")
+    # A bare opening request for a person gets the phone numbers, not a queued case.
+    assert not data.get("handoff", {}).get("requested")
+    message = data["assistant_message"]
+    assert "has not opened a warranty case or queued a callback" in message
+    sales_line = next(line for line in message.splitlines() if line.startswith("**Sales"))
+    assert sales_line.endswith("ext. 2")
 
 
 def _start_defect_air_feet(client, session_id: str, model: str = "3D LTX") -> str:

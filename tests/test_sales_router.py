@@ -1223,7 +1223,9 @@ def test_mixed_defect_and_price_still_routes_to_warranty(client):
     assert resp.status_code == 200
     body = resp.json()
     assert body["intent"] == "warranty_redirect"
-    assert body["handoff"] is True
+    # Nothing is submitted until the customer agrees to a Warranty review.
+    assert body["handoff"] is False
+    assert "warranty_submit:yes" in [q["payload"] for q in body["quick_replies"]]
 
 
 def test_warranty_button_appears_when_relevant(client):
@@ -1237,8 +1239,8 @@ def test_warranty_button_appears_when_relevant(client):
     assert resp.status_code == 200
     body = resp.json()
     assert "warranty" in body["reply"].lower()
-    labels = [q["label"].lower() for q in body["quick_replies"]]
-    assert any("email" in label or "menu" in label for label in labels)
+    payloads = [q["payload"] for q in body["quick_replies"]]
+    assert {"warranty_submit:yes", "warranty_submit:no"} <= set(payloads)
 
 
 def _compare_handles():

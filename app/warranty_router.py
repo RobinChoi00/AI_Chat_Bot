@@ -2008,6 +2008,8 @@ def _refuse_warranty_scope_payload(
     session_id: str,
     domain: str,
     reason: str,
+    *,
+    customer_text: str = "",
 ) -> Dict[str, Any]:
     from warranty_scope import build_warranty_scope_refusal  # noqa: WPS433
 
@@ -2017,6 +2019,7 @@ def _refuse_warranty_scope_payload(
         ticket_id,
         build_warranty_scope_refusal(reason),
         hide_workflow_options=True,
+        sales_offer_text=customer_text,
     )
 
 
@@ -2182,7 +2185,9 @@ def _try_opening_question_payload(
         )
     scope = evaluate_warranty_scope(message)
     if scope.is_blocked and scope.reason != "order_cancel":
-        return _refuse_warranty_scope_payload(engine, session_id, domain, scope.reason)
+        return _refuse_warranty_scope_payload(
+            engine, session_id, domain, scope.reason, customer_text=message
+        )
     return None
 
 
@@ -2195,7 +2200,9 @@ def _build_side_question_response(
     suggested_option: Optional[Dict[str, str]] = None,
     hide_workflow_options: bool = False,
     offer_workflow_resolution: bool = True,
+    sales_offer_text: str = "",
 ) -> Dict[str, Any]:
+    """``sales_offer_text`` is the shopper's question when it is not logged here as ``customer_text``."""
     ticket = engine.get_ticket(ticket_id)
     node = engine.get_current_node(ticket_id)
     node_id = str((node or {}).get("node_id") or getattr(ticket, "current_node_id", "") or "")
@@ -2247,6 +2254,13 @@ def _build_side_question_response(
                 pass
     if at_issue_menu and should_hide:
         payload["hide_workflow_options"] = True
+    try:
+        from warranty_scope import should_offer_sales_chat  # noqa: WPS433
+
+        if should_offer_sales_chat(customer_text or sales_offer_text, message):
+            payload["sales_chat_offer"] = True
+    except ImportError:
+        pass
     suggestion = suggested_option or _pending_suggestion_from_ticket(ticket)
     if suggestion:
         payload["suggested_option"] = suggestion
@@ -3435,7 +3449,7 @@ async def natural_start_warranty(
     scope = evaluate_warranty_scope(message)
     if scope.is_blocked:
         return _refuse_warranty_scope_payload(
-            engine, session_id, body.domain, scope.reason
+            engine, session_id, body.domain, scope.reason, customer_text=message
         )
 
     from warranty_nlp import (  # noqa: WPS433
@@ -3839,6 +3853,21 @@ async def smart_start_warranty(
         payload["assistant_message"] = confirm_msg
     elif routing_confirmation:
         payload["assistant_message"] = str(routing_confirmation.get("message") or "")
+    elif str((node or {}).get("node_id") or "") == "issue_type" and not payload.get("assistant_message"):
+        # Nothing recognized the first message. Answer it instead of showing the
+        # bare area menu, which customers read as being ignored and leave.
+        from warranty_scope import build_unrouted_opening_reply  # noqa: WPS433
+
+        reply, sends_to_sales = build_unrouted_opening_reply(message, model_name=registered_model)
+        payload["assistant_message"] = reply
+        if sends_to_sales:
+            payload["sales_chat_offer"] = True
+        try:
+            from warranty_chat_timeline import append_chat_event  # noqa: WPS433
+
+            append_chat_event(ticket, role="assistant", kind="side_question", text=reply, node_id="issue_type")
+        except Exception:
+            pass
     return payload
 
 

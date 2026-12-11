@@ -60,8 +60,20 @@ def warranty_guidance(reply, *, model=None):
     no_false_completion(reply)
 
 
+def warranty_submit_offer(reply, *, model=None):
+    """A first owner fault report asks before submitting a Warranty review."""
+    text = reply["reply"].casefold()
+    assert reply["intent"] == "warranty_redirect", reply
+    assert "warranty team" in text and "submit" in text, reply
+    assert "does **not** approve" in text, reply
+    assert not reply.get("handoff") and not reply.get("products"), reply
+    if model is not None:
+        assert model.casefold() in text, reply
+    no_false_completion(reply)
+
+
 def start_epic_repair(log):
-    warranty_guidance(answer(log, "I own a Titan TP-Epic 4D and its foot rollers stopped working."))
+    warranty_submit_offer(answer(log, "I own a Titan TP-Epic 4D and its foot rollers stopped working."), model=EPIC)
 
 
 def assert_two_departments(reply, *, owned_model=EPIC, purchase_model=CHAMP):

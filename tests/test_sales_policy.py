@@ -433,8 +433,13 @@ def test_agent_still_hands_off_a_broken_chair(monkeypatch):
     from sales_agent import respond
 
     reply = respond("my chair is broken", domain="osakiusa.com")
-    assert reply.handoff is True
     assert reply.intent != INTENT_PREPURCHASE_POLICY
+    # The customer is asked before a Warranty review is submitted.
+    assert reply.handoff is False
+    assert "warranty_submit:yes" in [q.payload for q in reply.quick_replies]
+    prefs = dict(reply.prefs_patch or {})
+    declined = respond("no", domain="osakiusa.com", prefs=prefs, payload="warranty_submit:no")
+    assert declined.handoff is True
 
 
 @pytest.mark.parametrize(

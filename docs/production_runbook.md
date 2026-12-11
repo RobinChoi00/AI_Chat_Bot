@@ -156,8 +156,10 @@ callback booking. SMTP records contain allowlisted delivery failure codes only.
 
 Human-support handoffs default to **Freshdesk** (`WARRANTY_HANDOFF_CHANNEL=freshdesk`).
 Require `FRESHDESK_HANDOFF_GROUP_ID`, `FRESHDESK_HANDOFF_REQUESTER_ID`, and
-`FRESHDESK_HANDOFF_ADMIN_ORIGIN` with the existing Freshdesk API settings. That
-path creates an internal review job, not a linked customer-facing ticket. Only a
+`FRESHDESK_HANDOFF_ADMIN_ORIGIN` with the existing Freshdesk API settings.
+`script/preflight.py` fails the release when any of them is missing or invalid,
+because every new handoff, safety reports included, would otherwise fail
+permanently. That path creates an internal review job, not a linked customer-facing ticket. Only a
 case reference, intended department, safety category and an authenticated admin
 link are sent. The job stores only its provider reference; it does not copy the
 chat, customer contact or attachments. Freshdesk’s create-ticket API always

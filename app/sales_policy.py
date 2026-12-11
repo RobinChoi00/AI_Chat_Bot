@@ -757,6 +757,16 @@ def _restricted_region_answer(domain: str) -> str:
     )
 
 
+def white_glove_fee_facts() -> str:
+    """The one customer sentence for the published fee and unquoted stair extras."""
+    return (
+        "The published **basic White Glove fee is $275**. A stair carry can require a "
+        "**third person**, and extra charges can also apply for additional on-site time, added "
+        "distance, or a redelivery attempt. "
+        "Those extras are billed separately. This chat will not quote that amount."
+    )
+
+
 def _white_glove_answer(domain: str, message: str = "") -> str:
     url = _policy_url(domain, "pages/shipping-handling")
     extra = ""
@@ -770,10 +780,7 @@ def _white_glove_answer(domain: str, message: str = "") -> str:
         "- Currently takes **up to 3 weeks** (standard curbside is up to 2 weeks).\n"
         "- Standard curbside **does not include assembly**. White Glove adds "
         "in-home delivery plus assembly.\n"
-        "- The published **basic White Glove fee is $275**. A stair carry can require a "
-        "**third person**, and extra charges can also apply for additional on-site time, added "
-        "distance, or a redelivery attempt if the chair can't get in. "
-        "Those extras are billed separately. This chat will not quote that amount. "
+        f"- {white_glove_fee_facts()} "
         "The $275 figure is the published basic fee, not a final quote for every address.\n"
         "- **The White Glove fee is not refundable.**\n"
         "- The standard team is **two delivery professionals**, and the basic fee covers "

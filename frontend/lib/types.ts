@@ -209,6 +209,8 @@ export interface WarrantySessionResponse {
   order_cancel_escalated?: boolean;
   side_question?: boolean;
   hide_workflow_options?: boolean;
+  /** This reply sends a shopper to Sales; offer the storefront Sales chat when the page has one. */
+  sales_chat_offer?: boolean;
   went_back?: boolean;
   rewind?: { restored_node_id: string; turn_count: number; can_go_back: boolean };
 }

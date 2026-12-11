@@ -1040,11 +1040,12 @@ def _eta_handoff_message(text: str) -> str:
     if owned:
         return _SALES_DELIVERY_CONTACT
     if re.search(r"\bwhite[- ]?glove\b|\bstairs?\b|\bfloor\b", raw, re.I):
+        from sales_policy import white_glove_fee_facts
+
         lead = (
             "White Glove (brought inside and assembled) currently takes **up to 3 weeks**. "
             "Standard curbside is **up to 2 weeks**. "
-            "The published basic White Glove fee is **$275**. "
-            "A stair carry can add a separate fee, and this chat will not quote that amount. "
+            f"{white_glove_fee_facts()} "
             "Crews cannot move furniture. "
             "I can't promise a calendar date, a holiday arrival, or that a specific floor is possible."
         )

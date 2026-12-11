@@ -66,6 +66,7 @@ import { resolveWarrantyStoreDomain } from "@/lib/warrantyStoreDomain";
 import { buildWarrantySubmissionMessage } from "@/lib/warrantyContact";
 import { applyWarrantyOutcome, canAccessWarrantyHelp, canSaveWarrantyProgress } from "@/lib/warrantyProgress";
 import { reportCustomerJourney, type JourneyEvent, type JourneyStage } from "@/lib/customerJourney";
+import { openStorefrontSalesChat, watchStorefrontSalesChat } from "@/lib/storefrontSalesChat";
 
 // Short pause before the assistant bubble. Kept small because ChatMessageBubble
 // already types the response out.
@@ -158,6 +159,9 @@ export default function WarrantyChat({
   });
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  // Shopper questions belong to the storefront Sales chat; offer it when the page has one.
+  const [salesChatOffer, setSalesChatOffer] = useState(false);
+  const [salesChatAvailable, setSalesChatAvailable] = useState(false);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -215,6 +219,19 @@ export default function WarrantyChat({
     journeySeen.current.add(key);
     reportCustomerJourney({ consentAccepted: true, sessionId, domain: journeyDomain, stage, event });
   }, [chatConsentAccepted, sessionChecked, sessionId, journeyDomain]);
+
+  useEffect(() => watchStorefrontSalesChat(setSalesChatAvailable), []);
+
+  const showSalesChatOffer = salesChatOffer && salesChatAvailable;
+  useEffect(() => {
+    if (showSalesChatOffer) reportJourney("sales_chat", "shown");
+  }, [showSalesChatOffer, reportJourney]);
+
+  const openSalesChat = useCallback(() => {
+    reportJourney("sales_chat", "requested");
+    setSalesChatOffer(false);
+    openStorefrontSalesChat();
+  }, [reportJourney]);
 
   // Privacy: never keep contact email in sessionStorage (shared devices / XSS surface).
   useEffect(() => {
@@ -301,6 +318,7 @@ export default function WarrantyChat({
     } else {
       setSavedFollowup(readWarrantyFollowup(resp.session_id));
     }
+    setSalesChatOffer(Boolean(resp.sales_chat_offer));
     setWarrantyState(resp.ticket ? {
       ...resp.ticket,
       followup_token: resp.followup_token ?? resp.ticket.followup_token,
@@ -1671,6 +1689,21 @@ export default function WarrantyChat({
                 disabled={loading || interactionsLocked}
               />
             </CollapsibleOptionPanel>
+          </div>
+        )}
+
+        {showSalesChatOffer && !loading && (
+          <div className="mt-3 rounded-xl border border-brand-200 bg-brand-50 p-3 sm:mt-4">
+            <p className="text-sm text-gray-800">
+              Our <strong>Sales chat</strong> on this page can help with shopping, pricing, and product questions.
+            </p>
+            <button
+              type="button"
+              onClick={openSalesChat}
+              className="mt-2 min-h-[44px] w-full rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 active:scale-[0.99]"
+            >
+              Chat with Sales
+            </button>
           </div>
         )}
 

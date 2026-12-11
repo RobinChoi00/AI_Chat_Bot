@@ -23,9 +23,9 @@ from cost_guard import limiter
 from warranty_models import Base, WarrantyChatConsent, WarrantyTicket, _engine, _now_cst, warranty_db_session
 
 router = APIRouter(tags=["customer-journey"])
-STAGES = ("consent", "email", "model", "issue", "response", "help", "outcome", "evidence", "handoff", "delivery", "resume", "recommendation", "lead", "lead_delivery")
+STAGES = ("consent", "email", "model", "issue", "response", "help", "outcome", "evidence", "handoff", "delivery", "resume", "recommendation", "lead", "lead_delivery", "sales_chat")
 EVENTS = ("shown", "completed", "failed", "resumed", "requested", "skipped")
-Stage = Literal["consent", "email", "model", "issue", "response", "help", "outcome", "evidence", "handoff", "delivery", "resume", "recommendation", "lead", "lead_delivery"]
+Stage = Literal["consent", "email", "model", "issue", "response", "help", "outcome", "evidence", "handoff", "delivery", "resume", "recommendation", "lead", "lead_delivery", "sales_chat"]
 Event = Literal["shown", "completed", "failed", "resumed", "requested", "skipped"]
 _RELEASE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$")
 

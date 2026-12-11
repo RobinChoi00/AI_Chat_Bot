@@ -60,6 +60,14 @@ EMAIL_PASSWORD = os.environ.get("EMAIL_PASSWORD")
 SMTP_SERVER = os.environ.get("SMTP_SERVER", "smtp.gmail.com")
 SMTP_PORT = int(os.environ.get("SMTP_PORT", 587))
 
+# Sender shown on warranty mail to customers, e.g.
+# "Osaki & Titan Warranty <service@osakititan.com>". SMTP still logs in as
+# EMAIL_SENDER, so that account must be allowed to send as this address (Gmail:
+# "Send mail as"); otherwise Gmail rewrites From back to EMAIL_SENDER. Staff
+# notices keep EMAIL_SENDER: mail from service@ to the Freshdesk inbox behind it
+# can be dropped or loop. Unset, customers keep seeing EMAIL_SENDER.
+WARRANTY_CUSTOMER_FROM = os.environ.get("WARRANTY_CUSTOMER_FROM", "").strip()
+
 SUPPORT_CONTACT_MSG = f"If you need further assistance, please contact our support team at {WARRANTY_PHONE}. Our business hours are {SUPPORT_BUSINESS_HOURS}."
 
 # 본사/쇼룸 주소 — 고객이 showroom / location / visit / address 질문 시 사용

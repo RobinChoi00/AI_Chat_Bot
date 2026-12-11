@@ -34,13 +34,13 @@ def chat():
     "The air bags are not inflating.",
 ])
 def test_reported_part_failures_reach_warranty_instead_of_shopping(chat, message):
-    reply, state = chat(message)
+    reply, _ = chat(message)
     assert reply["intent"] == "warranty_redirect"
     assert not reply["handoff"]
     assert "submit" in reply["reply"].lower()
     assert "not** approve" in reply["reply"].lower() or "does **not** approve" in reply["reply"].lower()
     assert "user height" not in reply["reply"].lower()
-    declined, _ = chat("no", state)
+    declined, _ = chat("no")
     assert declined["handoff"]
     assert "service@osakititan.com" in declined["reply"]
     assert "approved a repair" in declined["reply"]  # explicitly denies approval

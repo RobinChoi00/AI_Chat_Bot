@@ -13,6 +13,19 @@ import warranty_models as wm
 import warranty_notification_jobs as jobs
 
 
+@pytest.fixture(autouse=True)
+def _open_defect_case(chat, monkeypatch):
+    """These tests cover queued notifications, so the customer is already on a defect case.
+
+    A bare request for a person at the opening menu gets phone numbers and is never
+    queued. Tests that stub SMTP select that channel; ``freshdesk_settings`` overrides it.
+    """
+    monkeypatch.setenv("WARRANTY_HANDOFF_CHANNEL", "smtp")
+    _client, ticket_id = chat
+    with wm.warranty_db_session() as db:
+        db.query(wm.WarrantyTicket).filter_by(ticket_id=ticket_id).one().issue_type = "defect"
+
+
 @pytest.fixture
 def freshdesk_settings(monkeypatch):
     monkeypatch.setenv("WARRANTY_HANDOFF_CHANNEL", "freshdesk")

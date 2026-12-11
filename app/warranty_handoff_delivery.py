@@ -8,72 +8,26 @@ authenticated warranty portal. This is not the customer-requester Freshdesk case
 from __future__ import annotations
 
 import html
-import os
 import re
-from dataclasses import dataclass
-from urllib.parse import quote, urlparse
+from urllib.parse import quote
 
 import requests
 from sqlalchemy import text
 
+from freshdesk_handoff_settings import HandoffRouting as _Routing
+from freshdesk_handoff_settings import handoff_channel, load_routing as _routing
+from freshdesk_handoff_settings import positive_id as _positive_id
 from warranty_case_ref import case_reference_for_ticket, parse_case_reference
 from warranty_models import WarrantyTicket, warranty_db_session
 from warranty_notification_jobs import WarrantyHandoffDispatch, WarrantyNotificationJob, _Claim, _PermanentDeliveryError
 
 
-@dataclass(frozen=True)
-class _Routing:
-    api_url: str
-    api_key: str
-    requester_id: int
-    group_id: int
-    portal: str
-
-
-def _positive_id(value: object) -> int | None:
-    if type(value) is int:
-        return value if 0 < value < 2**63 else None
-    if isinstance(value, str) and re.fullmatch(r"[0-9]{1,18}", value):
-        return int(value) or None
-    return None
-
-
-def _routing() -> _Routing | None:
-    # The legacy tenant-wide create switch is also the emergency stop for the
-    # explicitly selected internal channel; do not silently reroute its jobs.
-    if os.getenv("WARRANTY_FRESHDESK_CREATE_CASE", "1") != "1":
-        return None
-    # Refuse arbitrary hosts, redirect forwarding, and customer-provided URLs.
-    host_value = os.getenv("FRESHDESK_DOMAIN", "").strip()
-    parsed = urlparse(host_value if "://" in host_value else f"https://{host_value}")
-    host = (parsed.hostname or "").lower()
-    if host and "." not in host:
-        host += ".freshdesk.com"
-    if not (
-        parsed.scheme == "https"
-        and not parsed.username and not parsed.password
-        and not parsed.params and not parsed.query and not parsed.fragment
-        and parsed.path in {"", "/"}
-        and re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.freshdesk\.com", host)
-        and ":" not in parsed.netloc
-    ):
-        return None
-    key = os.getenv("FRESHDESK_API_KEY", "").strip()
-    group = _positive_id(os.getenv("FRESHDESK_HANDOFF_GROUP_ID", "").strip())
-    requester = _positive_id(os.getenv("FRESHDESK_HANDOFF_REQUESTER_ID", "").strip())
-    portal = os.getenv("FRESHDESK_HANDOFF_ADMIN_ORIGIN", "").strip().rstrip("/")
-    if not (key and group and requester and re.fullmatch(r"https://[A-Za-z0-9.-]+", portal)):
-        return None
-    return _Routing(f"https://{host}/api/v2/tickets", key, requester, group, portal)
-
-
 def freshdesk_handoff_health() -> dict[str, str | bool]:
-    route = "freshdesk" if os.getenv("WARRANTY_HANDOFF_CHANNEL", "freshdesk").strip().lower() == "freshdesk" else "smtp"
     try:
         configured = _routing() is not None
     except ValueError:
         configured = False
-    return {"new_job_channel": route, "settings_present": configured, "acceptance_is_staff_confirmation": False}
+    return {"new_job_channel": handoff_channel(), "settings_present": configured, "acceptance_is_staff_confirmation": False}
 
 
 def _payload(ticket, *, department: str, safety: bool, routing: _Routing) -> dict:

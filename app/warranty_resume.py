@@ -151,7 +151,7 @@ def _send_resume_email(
     domain: str,
 ) -> bool:
     """Send the resume link to ``customer_email`` over SMTP."""
-    from config import EMAIL_PASSWORD, EMAIL_SENDER, SMTP_PORT, SMTP_SERVER  # noqa: WPS433
+    from config import EMAIL_PASSWORD, EMAIL_SENDER, SMTP_PORT, SMTP_SERVER, WARRANTY_CUSTOMER_FROM, WARRANTY_PUBLIC_EMAIL  # noqa: WPS433
 
     if not EMAIL_SENDER or not EMAIL_PASSWORD:
         logger.warning(
@@ -174,8 +174,9 @@ def _send_resume_email(
     )
 
     msg = MIMEMultipart()
-    msg["From"] = EMAIL_SENDER
+    msg["From"] = WARRANTY_CUSTOMER_FROM or EMAIL_SENDER
     msg["To"] = customer_email
+    msg["Reply-To"] = WARRANTY_PUBLIC_EMAIL
     msg["Subject"] = subject
     msg.attach(MIMEText(body, "plain", "utf-8"))
 

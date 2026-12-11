@@ -200,6 +200,7 @@ _DELIVERY_INQUIRY_RE = re.compile(
     r"("
     r"\btracking\b|"
     r"track(?:ing)?\s+(?:number|my)|"
+    r"^\s*track\s+(?:the\s+|a\s+)?(?:package|order|shipment|delivery)\b|"
     r"\bfedex\b|\bups\b|\busps\b|"
     r"in\s+transit|"
     r"where(?:'?s|\s+is)\s+my\s+(?:order|chair|package|shipment)|"
@@ -313,6 +314,98 @@ def wants_sales_contact(text: str) -> bool:
     if not raw:
         return False
     return bool(_SALES_CONTACT_RE.search(raw) or is_pre_purchase_sales(raw))
+
+
+_SALES_CHAT_SCOPE_REASONS = frozenset({"sales", "sales_topic", "general_product", "shipping_policy"})
+_SENDS_TO_SALES_RE = re.compile(r"\bsales\b", re.I)
+# Topic replies that already say the question belongs to Sales.
+_HANDLED_BY_SALES_RE = re.compile(r"\bhandled by \*\*Sales\*\*", re.I)
+
+
+def is_shopping_question(text: str) -> bool:
+    """True when a shopper asked the warranty chat something only Sales can help with."""
+    raw = (text or "").strip()
+    if not raw or is_order_cancel_request(raw):
+        return False
+    if is_sales_workflow_answer(raw) or is_pre_purchase_sales(raw):
+        return True
+    return evaluate_warranty_scope(raw).reason in _SALES_CHAT_SCOPE_REASONS
+
+
+def should_offer_sales_chat(customer_text: str, reply: str) -> bool:
+    """Offer the storefront Sales chat when this reply sends a shopper to Sales.
+
+    The warranty chat cannot sell, so these shoppers used to get a phone number
+    and leave. The widget turns this into a button only on pages that have the
+    Sales chat; elsewhere the phone number in the reply stays the answer.
+    """
+    if not (reply or "").strip() or not _SENDS_TO_SALES_RE.search(reply):
+        return False
+    if is_order_cancel_request(customer_text):
+        return False
+    return bool(_HANDLED_BY_SALES_RE.search(reply)) or is_shopping_question(customer_text)
+
+
+# Signals that the customer owns the chair or is reporting a problem with it.
+_OWNER_CONTEXT_RE = re.compile(
+    r"\b(?:my|mine|our\s+chair|i\s+(?:have|own|bought|purchased|got|received|ordered)|"
+    r"broke|broken|not\s+working|stopped|error|noise|loose|tighten|fix|repair|"
+    r"assembl\w*|install\w*|set\s*up|remote|power|warranty|deliver\w*|order\w*|"
+    r"track\w*|shipp\w*|package)\b",
+    re.I,
+)
+_QUESTION_FORM_RE = re.compile(
+    r"\?\s*$|^\s*(?:what|which|how|is|are|does|do|can|could|will|would|when|where|why|any)\b",
+    re.I,
+)
+_PRODUCT_QUESTION_RE = re.compile(
+    r"\b(?:vs\.?|versus|differen\w*|compare\w*|in\s+stock|back\s+in\s+stock|available|"
+    r"seat\s+depth|dimension\w*|width|height|weight|wheels?|color|colou?rs?|"
+    r"showroom|feature\w*|model\w*)\b",
+    re.I,
+)
+
+
+def is_unrouted_shopping_question(text: str) -> bool:
+    """A product question the warranty flow cannot answer and no owner context."""
+    raw = (text or "").strip()
+    if len(raw.split()) < 3 or _OWNER_CONTEXT_RE.search(raw):
+        return False
+    if _PRODUCT_QUESTION_RE.search(raw):
+        return True
+    # "Can you help me?" asks for help, not about a product.
+    return bool(_QUESTION_FORM_RE.search(raw)) and not re.search(r"\bhelp\b|\bassist", raw, re.I)
+
+
+def build_unrouted_opening_reply(text: str, *, model_name: str = "") -> tuple[str, bool]:
+    """Reply for a first message no branch recognized, instead of a bare area menu.
+
+    Returns the reply and whether it sends the customer to Sales (so the widget
+    can offer the storefront Sales chat).
+    """
+    raw = (text or "").strip()
+    menu = "If you already own the chair, choose an area below: **setup**, **delivery**, or a **chair malfunction**."
+    if is_unrouted_shopping_question(raw):
+        return (
+            "This chat helps owners with **setup, delivery, and chair problems**, so I can't answer "
+            "product, pricing, or stock questions here. Our **Sales** team can — "
+            f"call **sales** at {SALES_PHONE}.\n\n{menu}",
+            True,
+        )
+    model = (model_name or "").strip()
+    if model:
+        return (f"Got it — **{model}**. What do you need help with: setup, delivery, or a chair malfunction?", False)
+    if _GREETING_RE.match(raw):
+        return (
+            "Hi! I help owners with **setup, delivery, and chair problems**. "
+            f"For shopping, pricing, or product questions, **Sales** can help at {SALES_PHONE}.\n\n{menu}",
+            True,
+        )
+    return (
+        "I want to make sure I send you to the right help. "
+        f"{menu} For shopping or product questions, **Sales** can help at {SALES_PHONE}.",
+        False,
+    )
 
 
 def build_order_cancel_handoff_message() -> str:
