@@ -199,6 +199,10 @@ def test_warranty_length_cites_published_page_and_does_not_approve():
     assert "osakiusa.com/pages/warranty" in msg
     assert "cannot confirm or approve" in msg
     assert "888-848-2630" in msg
+    # Published extended terms: labor stops at year 2 (4-year) or year 3 (5-year).
+    assert "4-year plan covers parts and labor for 2 years and parts for 4" in msg
+    assert "5-year plan covers parts and labor for 3 years and parts for 5" in msg
+    assert "structural" not in msg.lower()
 
 
 def test_replace_and_send_part_are_not_approved():

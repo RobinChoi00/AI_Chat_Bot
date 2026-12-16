@@ -665,13 +665,15 @@ def _warranty_terms_answer(domain: str) -> str:
     url = _policy_url(domain, "pages/warranty")
     return (
         "**Warranty — 3 years standard**\n\n"
-        "Coverage for defects in parts, workmanship, or structural defects for the "
+        "Coverage for defects in parts or workmanship for the "
         "first **three (3) years** of ownership:\n\n"
         "- **Year 1** — parts *and* labor at no cost to you.\n"
-        "- **Year 2** — parts at no cost to you.\n"
-        "- **Structural framework** — 3 years on selected products.\n\n"
-        "Extended **4-year and 5-year** plans are available at purchase, which add "
-        "labor coverage in the later years.\n\n"
+        "- **Year 2** — parts at no cost to you.\n\n"
+        "Extended plans, valid only if the extension was purchased:\n\n"
+        "- **4-year** (1-year extension) — parts *and* labor for the first **2** years, "
+        "parts for all **4** years.\n"
+        "- **5-year** (2-year extension) — parts *and* labor for the first **3** years, "
+        "parts for all **5** years.\n\n"
         "The warranty is non-transferable and proof of purchase is required for any claim.\n\n"
         f"Full terms and exclusions: {url}"
     )

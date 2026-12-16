@@ -158,8 +158,10 @@ _WARRANTY_REDIRECT_RE = re.compile(
     r"(?:need|want|send(?:\s+me)?|email\s+me)\s+(?:a\s+|the\s+)?(?:user\s+)?manual|"
     r"\buser\s+manual\b|"
     r"how\s+to\s+connect.{0,32}app|"
-    r"connect.{0,24}(?:osaki|titan)\s+app|"
-    r"(?:osaki|titan)\s+app|"
+    r"(?:connect|pair|sync|log\s*in).{0,24}(?:osaki|titan)\s+app|"
+    # "Is there an Osaki app?" is a shopping question; only app trouble is service.
+    r"(?:osaki|titan)\s+app\b.{0,40}?\b(?:won'?t|can'?t|cannot|doesn'?t|does\s+not|isn'?t|is\s+not|"
+    r"not\s+(?:working|connecting|pairing)|fail\w*|stopped|keeps?\s+\w+ing|crash\w*|error|disconnect\w*)|"
     r"my\s+chair\s+(?:is|has|won'?t|does\s+not|isn'?t|doesn'?t)|"
     r"보증|워런티|고장|수리|불량"
     r")\b",
@@ -168,6 +170,18 @@ _WARRANTY_REDIRECT_RE = re.compile(
 _NEGATED_FAULT_STATE_RE = re.compile(
     r"\b(?:(?:is|are|was|were)\s+(?:not|no\s+longer)|isn'?t|aren'?t|wasn'?t|weren'?t)\s+"
     r"(?:(?:actually|really|currently)\s+)?(?:broken|faulty|defective|stuck|dead)\b",
+    re.I,
+)
+# Storefront titles carry the coverage term: "Osaki OS-Highpointe 4D (Official 5 Yr Warranty)".
+_TITLE_WARRANTY_TERM_RE = re.compile(
+    r"\(?\s*(?:official\s+)?\d+\s*[-\s]?(?:yr|year)s?\.?\s+(?:limited\s+)?warranty\s*\)?",
+    re.I,
+)
+# "Your phone lines are not working" is about reaching us, not a chair fault.
+_NON_CHAIR_NOT_WORKING_RE = re.compile(
+    r"\b(?:phones?|phone\s+(?:lines?|numbers?|system)|(?:your|the)\s+lines?|hotline|"
+    r"(?:web\s*)?site|website|web\s*page|link|checkout|coupon|promo(?:\s+code)?|discount\s+code|"
+    r"code|email\s+address|chat)\s+(?:(?:is|are)\s+not|is\s*n'?t|are\s*n'?t|not)\s+working\b",
     re.I,
 )
 
@@ -781,7 +795,10 @@ def classify(text: str) -> SalesIntent:
         and not reports_owned_chair_problem(raw)
         and not reports_product_fault(raw)
     )
-    hits = _requested_matches(_WARRANTY_REDIRECT_RE, _NEGATED_FAULT_STATE_RE.sub(" ", raw))
+    warranty_text = _NEGATED_FAULT_STATE_RE.sub(" ", raw)
+    warranty_text = _TITLE_WARRANTY_TERM_RE.sub(" ", warranty_text)
+    warranty_text = _NON_CHAIR_NOT_WORKING_RE.sub(" ", warranty_text)
+    hits = _requested_matches(_WARRANTY_REDIRECT_RE, warranty_text)
     if shopping_price_and_warranty and set(hits) <= {"warranty"}:
         hits = ()
     if hits or reports_owned_chair_problem(raw):

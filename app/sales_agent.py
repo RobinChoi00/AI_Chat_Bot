@@ -721,6 +721,13 @@ _WARRANTY_FAULT_WORDS_RE = re.compile(
     r"\b(?:broken|broke|won'?t|not\s+working|stopped|error|defect\w*|damaged|stuck|noise|leak\w*|torn|ripped)\b",
     re.I,
 )
+# "How do I verify warranty has been submitted for a dealer purchase?"
+_WARRANTY_ON_FILE_CHECK_RE = re.compile(
+    r"\b(?:verify|confirm|check|make\s+sure|know|see)\b[^.?!]{0,40}\bwarranty\b[^.?!]{0,40}"
+    r"\b(?:submitted|registered|activated|active|on\s+file|recorded|in\s+(?:place|effect)|valid)\b|"
+    r"\bwarranty\s+(?:status|activation)\b",
+    re.I,
+)
 
 
 def _direct_shopper_reply(message: str) -> Optional[SalesReply]:
@@ -740,15 +747,20 @@ def _direct_shopper_reply(message: str) -> Optional[SalesReply]:
             tools_used=["policy.medical_necessity"],
             flow_stage="policy",
         )
+    checks_registration = bool(_WARRANTY_ON_FILE_CHECK_RE.search(raw))
     if (
-        re.search(r"\bregist(?:er|ered|ering|ration)\b", raw, re.I)
+        (checks_registration or re.search(r"\bregist(?:er|ered|ering|ration)\b", raw, re.I))
         and re.search(r"\b(?:warranty|product|chair|purchase)\b", raw, re.I)
         and not _WARRANTY_FAULT_WORDS_RE.search(raw)
     ):
         from sales_followups import WARRANTY_PHONE
+        lead = (
+            "I can't look up whether a warranty is on file from this chat"
+            if checks_registration else "I can't register a chair from this chat"
+        )
         return SalesReply(
             reply=(
-                "I can't register a chair from this chat, and I won't guess at a registration rule. "
+                f"{lead}, and I won't guess at a registration rule. "
                 "The published warranty requires **proof of purchase** for any claim, so keep your receipt "
                 "or order confirmation.\n\n"
                 f"To ask whether your purchase also needs a registration, call the Warranty team at **{WARRANTY_PHONE}** "
@@ -921,6 +933,16 @@ _CONTACT_INFO_RE = re.compile(
 )
 
 
+_CONTACT_UNREACHABLE_RE = re.compile(
+    r"\b(?:phones?|phone\s+(?:lines?|numbers?|system)|(?:your|the)\s+(?:lines?|number)|hotline)\b"
+    r"[^.?!]{0,20}?\b(?:(?:is|are)\s+not\s+working|is\s*n'?t\s+working|are\s*n'?t\s+working|not\s+working|"
+    r"(?:is|are)\s+(?:down|dead|disconnected|out\s+of\s+service))\b|"
+    r"\b(?:no\s*one|nobody)\s+(?:answers|answered|is\s+answering|picks?\s+up|picked\s+up)\b|"
+    r"\bcan'?t\s+get\s+through\b",
+    re.I,
+)
+
+
 def _company_contact_reply(message: str, *, domain: str) -> Optional[SalesReply]:
     """Store identity and contact questions get the published contact, not the menu."""
     from store_config import SUPPORTED_STOREFRONT_DOMAINS, normalize_storefront_domain
@@ -942,16 +964,30 @@ def _company_contact_reply(message: str, *, domain: str) -> Optional[SalesReply]
                      "**osakimassagechair.com**. A sales specialist can confirm whether another site is an authorized seller.")
         return SalesReply(reply=reply, intent=INTENT_PREPURCHASE_POLICY, quick_replies=human,
                           tools_used=["policy.storefront_identity"])
-    if _CONTACT_INFO_RE.search(raw):
+    # A chair fault reported alongside "nobody answers" still goes to Warranty.
+    unreachable = bool(
+        _CONTACT_UNREACHABLE_RE.search(raw)
+        and not _WARRANTY_FAULT_WORDS_RE.search(_CONTACT_UNREACHABLE_RE.sub(" ", raw))
+    )
+    if unreachable or _CONTACT_INFO_RE.search(raw):
         sales = support_contact("sales", domain)
         warranty = support_contact("warranty", domain)
         sales_email = f"**{sales['email']}** · " if sales.get("email") else ""
+        lines = (
+            f"- **Sales (shopping and orders):** {sales_email}**{sales['phone']}** ({sales['hours']})\n"
+            f"- **Warranty and repairs:** **{warranty.get('email', '')}** · **{warranty['phone']}** ({warranty['hours']})"
+        )
+        if unreachable:
+            lines = (
+                "Sorry you couldn't get through. I can't check the phone lines from this chat. "
+                "Calls are answered during the hours below; email works any time.\n\n"
+                f"{lines}\n\n"
+                "Or tap **Talk to a human** to leave your request in this chat."
+            )
         return SalesReply(
-            reply=(
-                f"- **Sales (shopping and orders):** {sales_email}**{sales['phone']}** ({sales['hours']})\n"
-                f"- **Warranty and repairs:** **{warranty.get('email', '')}** · **{warranty['phone']}** ({warranty['hours']})"
-            ),
-            intent=INTENT_PREPURCHASE_POLICY, quick_replies=human, tools_used=["policy.contact"],
+            reply=lines,
+            intent=INTENT_PREPURCHASE_POLICY, quick_replies=human,
+            tools_used=["policy.contact"] + (["contact.unreachable"] if unreachable else []),
         )
     return None
 
