@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { openExternalLink } from "@/lib/openExternalLink";
 import { resolveStorePolicyUrls } from "@/lib/welcomeMessage";
@@ -33,11 +33,14 @@ export default function ChatRecordingNoticeBanner({
   conversationStarted = false,
 }: Props) {
   const { privacy, terms } = resolveStorePolicyUrls(storeDomain);
-  const [detailsOpen, setDetailsOpen] = useState(!(consentAccepted && conversationStarted));
-
-  useEffect(() => {
-    if (consentAccepted && conversationStarted) setDetailsOpen(false);
-  }, [consentAccepted, conversationStarted]);
+  const collapsed = consentAccepted && conversationStarted;
+  const [detailsOpen, setDetailsOpen] = useState(!collapsed);
+  // Collapse once when the first message is sent; a later "open" tap stays open.
+  const [wasCollapsed, setWasCollapsed] = useState(collapsed);
+  if (collapsed !== wasCollapsed) {
+    setWasCollapsed(collapsed);
+    if (collapsed) setDetailsOpen(false);
+  }
 
   if (consentAccepted && !detailsOpen) {
     return (
