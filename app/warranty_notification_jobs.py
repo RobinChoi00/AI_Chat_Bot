@@ -15,8 +15,10 @@ import threading
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from typing import Optional
 
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, UniqueConstraint, and_, func, or_, text
+from sqlalchemy import DateTime, ForeignKey, Integer, String, UniqueConstraint, and_, func, or_, text
+from sqlalchemy.orm import Mapped, mapped_column
 
 from warranty_models import Base, WarrantyEvidence, WarrantyTicket, WarrantyTurn, warranty_db_session
 
@@ -37,20 +39,20 @@ class WarrantyNotificationJob(Base):
     __tablename__ = "warranty_notification_jobs"
     __table_args__ = (UniqueConstraint("kind", "source_key", name="uq_warranty_notification_source"),)
 
-    id = Column(Integer, primary_key=True)
-    kind = Column(String(20), nullable=False)
-    source_key = Column(String(100), nullable=False)
-    evidence_id = Column(Integer, nullable=True, index=True)
-    ticket_id = Column(String, nullable=False, index=True)
-    status = Column(String(20), nullable=False, default="pending", index=True)
-    attempts = Column(Integer, nullable=False, default=0)
-    next_attempt_at = Column(DateTime, nullable=True, index=True)
-    lease_token = Column(String(32), nullable=True)
-    lease_expires_at = Column(DateTime, nullable=True, index=True)
-    last_error = Column(String(100), nullable=True)
-    created_at = Column(DateTime, nullable=False, default=_utcnow)
-    updated_at = Column(DateTime, nullable=False, default=_utcnow, onupdate=_utcnow)
-    completed_at = Column(DateTime, nullable=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    source_key: Mapped[str] = mapped_column(String(100), nullable=False)
+    evidence_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, index=True)
+    ticket_id: Mapped[str] = mapped_column(String, nullable=False, index=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending", index=True)
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    next_attempt_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True, index=True)
+    lease_token: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    lease_expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True, index=True)
+    last_error: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow, onupdate=_utcnow)
+    completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
 
 
 class WarrantyHandoffDispatch(Base):
@@ -62,9 +64,9 @@ class WarrantyHandoffDispatch(Base):
 
     __tablename__ = "warranty_handoff_dispatches"
 
-    job_id = Column(Integer, ForeignKey("warranty_notification_jobs.id", ondelete="CASCADE"), primary_key=True)
-    state = Column(String(20), nullable=False, default="queued")
-    provider_ticket_id = Column(Integer, nullable=True)
+    job_id: Mapped[int] = mapped_column(Integer, ForeignKey("warranty_notification_jobs.id", ondelete="CASCADE"), primary_key=True)
+    state: Mapped[str] = mapped_column(String(20), nullable=False, default="queued")
+    provider_ticket_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 
 
 def _ensure_schema(db) -> None:
@@ -194,39 +196,52 @@ def _deliver_notification(claim: _Claim) -> bool:
             return True
         turns = db.query(WarrantyTurn).filter_by(ticket_id=claim.ticket_id).order_by(WarrantyTurn.id).all()
         collected = ticket.get_collected()
-        common = dict(
-            ticket_id=claim.ticket_id,
-            customer_email=str(evidence.customer_email or collected.get("customer_contact_email") or ""),
-            issue_type=str(ticket.issue_type or ""),
-            model_name=str(ticket.model_name or ""),
-            turns=turns,
-            terminal_node_id=str(ticket.current_node_id or ""),
-            case_summary=str(collected.get("case_summary") or ""),
-            case_summary_source=str(collected.get("case_summary_source") or ""),
-        )
-        if not common["customer_email"]:
+        customer_email = str(evidence.customer_email or collected.get("customer_contact_email") or "")
+        issue_type = str(ticket.issue_type or "")
+        model_name = str(ticket.model_name or "")
+        terminal_node_id = str(ticket.current_node_id or "")
+        case_summary = str(collected.get("case_summary") or "")
+        case_summary_source = str(collected.get("case_summary_source") or "")
+        if not customer_email:
             raise _PermanentDeliveryError("contact_unavailable")
         if claim.kind == "evidence":
             from warranty_email import send_evidence_upload_notification
 
-            kwargs = dict(
-                common,
+            sent = send_evidence_upload_notification(
+                ticket_id=claim.ticket_id,
+                customer_email=customer_email,
                 evidence_type=str(evidence.evidence_type),
                 original_filename=str(evidence.original_filename or "attachment"),
                 file_path=str(evidence.file_path or ""),
                 mime_type=str(evidence.mime_type or "application/octet-stream"),
                 file_size_bytes=int(evidence.file_size_bytes or 0),
+                issue_type=issue_type,
+                model_name=model_name,
+                turns=turns,
+                terminal_node_id=terminal_node_id,
+                case_summary=case_summary,
+                case_summary_source=case_summary_source,
             )
-            sender = send_evidence_upload_notification
         elif claim.kind == "contact":
             from warranty_email import send_email_only_contact_notification
 
-            kwargs = dict(common, session_id=str(ticket.session_id), domain=str(ticket.domain or ""), ticket_status=str(ticket.status))
-            sender = send_email_only_contact_notification
+            sent = send_email_only_contact_notification(
+                ticket_id=claim.ticket_id,
+                customer_email=customer_email,
+                session_id=str(ticket.session_id),
+                domain=str(ticket.domain or ""),
+                ticket_status=str(ticket.status),
+                issue_type=issue_type,
+                model_name=model_name,
+                turns=turns,
+                terminal_node_id=terminal_node_id,
+                case_summary=case_summary,
+                case_summary_source=case_summary_source,
+            )
         else:
             raise _PermanentDeliveryError("unsupported_kind")
     # Do not hold a database transaction open across SMTP/network work.
-    return bool(sender(**kwargs))
+    return bool(sent)
 
 
 def _finish_notification(claim: _Claim, *, sent: bool, error: str = "", permanent: bool = False) -> bool:

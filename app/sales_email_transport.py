@@ -87,11 +87,9 @@ def _send(to_address: str, subject: str, text: str) -> bool:
     except smtplib.SMTPNotSupportedError:
         raise SalesEmailError('smtp_tls_unavailable') from None
     except (TimeoutError, ConnectionError, OSError):
+        # SMTPException subclasses OSError, so disconnects and other SMTP
+        # failures land here after the specific cases above.
         raise SalesEmailError('smtp_connection_failed') from None
-    except (smtplib.SMTPServerDisconnected, smtplib.SMTPConnectError):
-        raise SalesEmailError('smtp_connection_failed') from None
-    except smtplib.SMTPException:
-        raise SalesEmailError('smtp_submission_failed') from None
     return True
 
 

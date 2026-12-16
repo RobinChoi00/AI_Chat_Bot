@@ -390,6 +390,9 @@ _TOPIC_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"safe\s+(?:for\s+)?(?:kids?|children|pregnancy)|"
             r"pacemaker|after\s+(?:a\s+)?(?:hip\s+)?surgery|"
             r"\bhsa\b|\bfsa\b|flex(?:ible)?\s+spend|insurance\s+cover|"
+            r"rain\s*-?\s*checks?|wait\s*-?\s*list|"
+            r"\b(?:notify|alert|email|e-mail|text|let)\s+(?:me|us)\b.{0,60}\b(?:available|in\s+stock|back\s+in|restock\w*)\b|"
+            r"\b(?:back[\s-]+in[\s-]+stock|restock)\s+(?:alerts?|notif\w*|emails?|list)\b|"
             r"how\s+loud|decibel|\bnois(?:y|e)\b|"
             r"voltage|special\s+outlet|what\s+outlet|"
             r"(?:110|120|220|240)\s*v(?:olts?)?|"
@@ -757,6 +760,37 @@ def _restricted_region_answer(domain: str) -> str:
     )
 
 
+# Owner-confirmed retail facts (2026-12). Keep wording factual: no promises.
+# Replies never name another retailer, even when the shopper does.
+COSTCO_PRICE_FACT = (
+    "Those warehouse-club listings are usually a **different, more budget-friendly "
+    "value model**, often at clearance-style pricing, so they aren't the same chair "
+    "or configuration sold on this site. We **don't price match** them."
+)
+PAYPAL_FACT = "We **don't accept PayPal**."
+RESTOCK_ALERT_FACT = (
+    "We **don't offer back-in-stock alerts, waitlists, or rainchecks**, "
+    "so please check the product page again later."
+)
+_RESTOCK_ALERT_RE = re.compile(
+    r"rain\s*-?\s*checks?|wait\s*-?\s*list|"
+    r"\b(?:notify|alert|email|e-mail|text|message|let)\s+(?:me|us)\b.{0,60}"
+    r"\b(?:available|availability|in\s+stock|back|restock\w*|comes?\s+in)\b|"
+    r"\b(?:notif\w*|alerts?|emails?)\b.{0,30}\b(?:back\s+in\s+stock|restock\w*|availab\w*)\b|"
+    r"\b(?:back[\s-]+in[\s-]+stock|restock)\s+(?:alerts?|notif\w*|emails?|list)\b",
+    re.I,
+)
+
+
+def asks_restock_alert(text: str) -> bool:
+    """A request to be told when an item is back, or to hold today's price for later."""
+    return bool(_RESTOCK_ALERT_RE.search((text or "").replace("’", "'")))
+
+
+def mentions_costco(text: str) -> bool:
+    return bool(re.search(r"\bcostco\b", text or "", re.I))
+
+
 def white_glove_fee_facts() -> str:
     """The one customer sentence for the published fee and unquoted stair extras."""
     return (
@@ -904,6 +938,8 @@ def _limits_kind(message: str) -> str:
 
     if is_medical_scope_question(raw):
         return "medical"
+    if asks_restock_alert(raw):
+        return "restock_alert"
     if re.search(
         r"gift\s*wrap|gift\s+receipt|gift\s+card|hide\s+(?:the\s+)?price", raw, re.I
     ):
@@ -1183,7 +1219,14 @@ def _limits_answer(domain: str, message: str = "") -> str:
             "or share your **email** and zip code for a specialist follow-up. "
             "I won't invent a voltage rating."
         )
+    if kind == "restock_alert":
+        return RESTOCK_ALERT_FACT
     if kind == "payments":
+        if re.search(r"paypal", message or "", re.I):
+            return (
+                f"{PAYPAL_FACT} Checkout shows the payment methods this storefront "
+                "accepts, and **Affirm** is available for pay-over-time (I won't quote a rate)."
+            )
         return (
             "Checkout shows the payment methods this storefront accepts. "
             "I can confirm **Affirm** for pay-over-time. I won't list other "

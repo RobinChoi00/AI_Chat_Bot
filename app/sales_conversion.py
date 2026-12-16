@@ -413,7 +413,8 @@ def record_order(
             if isinstance(value, dict) and value.get("currency") == row.currency else None
             for value in refunds.values()
         ]
-        row.refunded_amount = None if any(value is None for value in amounts) else round(sum(amounts), 2)
+        verified_amounts = [value for value in amounts if value is not None]
+        row.refunded_amount = None if len(verified_amounts) != len(amounts) else round(sum(verified_amounts), 2)
         if refunds and row.financial_status in {"paid", "partially_refunded"}:
             if row.refunded_amount is not None and row.total_amount is not None and row.refunded_amount >= row.total_amount:
                 row.financial_status = "refunded"

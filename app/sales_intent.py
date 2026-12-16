@@ -252,7 +252,8 @@ _RETAILERS = (
 _PRICE_GAP_RE = re.compile(
     r"("
     rf"\b(?:{_RETAILERS})\b.{{0,64}}"
-    r"(?:\b(?:cheaper|expensive|price|priced|discount|deal|coupon|different)|\$\s*\d)|"
+    r"(?:\b(?:cheaper|expensive|price|priced|discount|deal|coupon|different)|\$\s*\d|"
+    r"\b(?:sell(?:s|ing)?|sold|selling\s+(?:it|is|them))\b.{0,24}\bfor\s+\$?\d[\d,]{2,})|"
     r"\b(?:cheaper|expensive|price|priced|discount|deal|coupon|different|\$\s*\d).{0,64}"
     rf"\b(?:{_RETAILERS}|here|your\s+(?:site|store|price)|website)\b|"
     r"on\s+amazon|"

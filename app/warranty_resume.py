@@ -181,11 +181,13 @@ def _send_resume_email(
     msg.attach(MIMEText(body, "plain", "utf-8"))
 
     try:
-        transport = smtplib.SMTP_SSL if int(SMTP_PORT) == 465 else smtplib.SMTP
-        options = {"timeout": 15}
         if int(SMTP_PORT) == 465:
-            options["context"] = ssl.create_default_context()
-        with transport(SMTP_SERVER, SMTP_PORT, **options) as server:
+            connection = smtplib.SMTP_SSL(
+                SMTP_SERVER, SMTP_PORT, timeout=15, context=ssl.create_default_context(),
+            )
+        else:
+            connection = smtplib.SMTP(SMTP_SERVER, SMTP_PORT, timeout=15)
+        with connection as server:
             server.ehlo()
             if int(SMTP_PORT) != 465:
                 server.starttls(context=ssl.create_default_context())

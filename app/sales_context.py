@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from sales_catalog import color_is_listed, parse_asked_color
+from sales_catalog import ProductSpecs, color_is_listed, parse_asked_color
 from sales_compare import lookup_shop_models, product_by_handle, split_compare_terms
 from sales_constraints import constraint_verification_notes, extract_constraints, product_constraint_issues
 from sales_spec_index import lookup_fit_spec
@@ -61,12 +61,13 @@ def _pair_verdicts(message, pair, rec):
     names = [product.display_name for product in pair]
     if re.search(r'\b(?:more|most|fewer|less)\b.{0,20}\b(?:foot\s*rollers?|rollers?)\b', message, re.I):
         counts = [_count_in(product.foot_roller) for product in pair]
-        if None in counts:
+        left_count, right_count = counts[0], counts[1]
+        if left_count is None or right_count is None:
             lines.append('A foot-roller count is not published for both models, so I cannot say which has more.')
-        elif counts[0] == counts[1]:
-            lines.append(f'Both list the same number of foot rollers ({counts[0]}).')
+        elif left_count == right_count:
+            lines.append(f'Both list the same number of foot rollers ({left_count}).')
         else:
-            more = 0 if counts[0] > counts[1] else 1
+            more = 0 if left_count > right_count else 1
             fewer = 1 - more
             lines.append(f"**{names[more]}** has more foot rollers: {counts[more]} vs {counts[fewer]} on {names[fewer]}.")
     door_ask = re.search(r'\b(?:smaller|narrower|smallest|narrowest|less|least|tighter)\b.{0,30}\b(?:door(?:way)?|opening|width)\b|'
@@ -74,12 +75,13 @@ def _pair_verdicts(message, pair, rec):
     if door_ask:
         mode = 'disassembled' if re.search(r'\bdisassembl', message, re.I) else 'assembled'
         widths = [fit.doorway_for_mode(mode) if fit else None for fit in fits]
-        if None in widths:
+        left_width, right_width = widths[0], widths[1]
+        if left_width is None or right_width is None:
             lines.append(f'A {mode} doorway width is not published for both models, so I cannot rank them.')
-        elif widths[0] == widths[1]:
-            lines.append(f'Both list the same {mode} doorway width ({widths[0]:g} in).')
+        elif left_width == right_width:
+            lines.append(f'Both list the same {mode} doorway width ({left_width:g} in).')
         else:
-            small = 0 if widths[0] < widths[1] else 1
+            small = 0 if left_width < right_width else 1
             lines.append(f"**{names[small]}** needs the smaller {mode} doorway: {widths[small]:g} in vs "
                          f"{widths[1 - small]:g} in for {names[1 - small]}.")
     weight_ask = re.search(r'\b(?:support|supports|hold|holds|handle|capacity|rated)\b', message, re.I)
@@ -150,12 +152,15 @@ _FIT_QUESTION = re.compile(
 )
 
 
-def _pair_from_prefs(prefs):
+def _pair_from_prefs(prefs) -> tuple[ProductSpecs, ProductSpecs] | None:
     handles = prefs.get('pending_compare_pair') or []
     if not isinstance(handles, list) or len(handles) != 2:
         return None
-    pair = tuple(product_by_handle(str(handle)) for handle in handles)
-    return pair if all(pair) and pair[0].handle != pair[1].handle else None
+    left = product_by_handle(str(handles[0]))
+    right = product_by_handle(str(handles[1]))
+    if left is None or right is None or left.handle == right.handle:
+        return None
+    return (left, right)
 
 
 def _unrecognized_fit_subject(raw):
@@ -346,7 +351,10 @@ def _saved_capacity_reply(raw, data):
     lines = [f"I am using your saved **{rec['weight_lb']} lb user weight**, not the chair or shipping-box weight."]
     for product in eligible:
         fit = lookup_fit_spec(product.display_name)
-        lines.append(f"- **{product.display_name}** lists a **{fit.max_user_lb:g} lb maximum user capacity** and passes the saved verified numerical limits.")
+        if fit is None or fit.max_user_lb is None:
+            lines.append(f"- **{product.display_name}** does not publish a maximum user capacity.")
+        else:
+            lines.append(f"- **{product.display_name}** lists a **{fit.max_user_lb:g} lb maximum user capacity** and passes the saved verified numerical limits.")
     if not eligible:
         lines.append('None of the currently discussed models has a verified capacity and other published limits that meet every saved requirement. A specialist should confirm an appropriate model.')
     lines.extend(constraint_verification_notes(rec))
@@ -459,7 +467,8 @@ def reply_for_context(message: str, prefs: dict | None, *, domain: str):
             from sales_intent import classify
             label = classify(raw).label
             if label not in {'price', 'stock', 'specs'}:
-                label = data.get('last_rateable_intent')
+                stored = data.get('last_rateable_intent')
+                label = stored if isinstance(stored, str) else ''
             builder = {'price': _price_reply, 'stock': _stock_reply}.get(label, _specs_reply)
             reply = builder(raw, prefs={**data, 'pending_primary': named.display_name}, domain=domain)
             reply.prefs_patch = {**(reply.prefs_patch or {}),

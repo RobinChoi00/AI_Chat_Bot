@@ -551,7 +551,7 @@ def named_model_fit_reply(message: str, data: dict):
     height = _height_confirmation([product], _saved_users(rec))
     if height:
         lines.append(height)
-    patch = {'pending_primary': product.display_name}
+    patch: dict[str, object] = {'pending_primary': product.display_name}
     if keep:
         patch['recommend_prefs'] = rec
     return _reply('\n'.join(lines), intent='specs', tools=['catalog.weight_capacity', 'cases.fit_gates'], products=[product],
@@ -568,14 +568,16 @@ def named_width_reply(message: str, data: dict):
     from sales_agent import _guess_model_from_text
     raw = message or ''
     match = _WIDTH_COMPARE.search(raw)
-    product = _guess_model_from_text(raw) if match else None
+    if match is None:
+        return None
+    product = _guess_model_from_text(raw)
     if product is None:
         return None
     fit = lookup_fit_spec(product.display_name)
     mode = 'disassembled' if re.search(r'\bdisassembl', raw, re.I) else 'assembled'
-    width = fit.doorway_for_mode(mode) if fit else None
+    width = fit.doorway_for_mode(mode) if fit is not None else None
     limit = float(match.group(2))
-    if width is None:
+    if fit is None or width is None:
         text = f"The {mode} doorway width for **{product.display_name}** is not published, so I can't compare it with {limit:g}\"."
     else:
         narrower = width < limit
@@ -770,6 +772,8 @@ def saved_users_height_reply(message: str, data: dict):
     if not products or not users:
         return None
     line = _height_confirmation(products, users)
+    if line is None:
+        return None
     text = ("A height range for each exact model is not published, so here is how each user compares with our line-level "
             f"design ranges ({STANDARD_RANGE} standard, {XL_RANGE} XL):\n" + line +
             "\n\nThat is a design-range check, not a confirmed fitting: Sales can confirm the fit for both users before you order, "
@@ -890,7 +894,9 @@ _USER_HEIGHT_LIMIT = re.compile(
     re.I,
 )
 _SOURCE_ASK = re.compile(
-    r"\bwhere\b.{0,40}\b(?:say|said|listed|written|published|find|come\s+from)\b|"
+    r"\bwhere\b.{0,40}\b(?:say|said|listed|written|published|come\s+from)\b|"
+    # "Where can I find a showroom" asks for a place, not for the source of a figure.
+    r"\bwhere\b.{0,40}\bfind\s+(?:that|this|it|those|these|the\s+(?:spec|number|figure|measurement)s?)\b|"
     r"\bwhere\s+does\s+(?:it|that|this)\s+say\b",
     re.I,
 )

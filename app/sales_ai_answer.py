@@ -252,7 +252,15 @@ def _store_facts(domain: str) -> str:
     from sales_cta import showroom_phone
     from sales_followups import WARRANTY_EMAIL, WARRANTY_PORTAL
     from sales_height import STANDARD_RANGE, XL_RANGE
-    from sales_policy import _ANSWERS, TOPIC_LIMITS, _benefit_payment_answer, policy_answer
+    from sales_policy import (
+        _ANSWERS,
+        COSTCO_PRICE_FACT,
+        PAYPAL_FACT,
+        RESTOCK_ALERT_FACT,
+        TOPIC_LIMITS,
+        _benefit_payment_answer,
+        policy_answer,
+    )
     from store_config import get_storefront_base_url
 
     showroom = showroom_phone(domain)
@@ -276,6 +284,9 @@ def _store_facts(domain: str) -> str:
         "Discounts, coupons, sale prices and price matches: none are published for this chat. A sales "
         "specialist reviews those requests; the chat cannot quote, approve or promise them."
     )
+    parts.append(f"Costco listings (do not name the retailer in a reply): {COSTCO_PRICE_FACT}")
+    parts.append(f"Payment methods: {PAYPAL_FACT} Affirm is available for pay-over-time.")
+    parts.append(f"Back-in-stock alerts: {RESTOCK_ALERT_FACT}")
     # The limits answer depends on the question; without one it is an unrelated default.
     for topic in [topic for topic in _ANSWERS if topic != TOPIC_LIMITS]:
         text = policy_answer(topic, domain)

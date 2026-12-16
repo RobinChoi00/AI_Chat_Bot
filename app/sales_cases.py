@@ -252,7 +252,7 @@ def _height_inches_from_answer(raw: str) -> Optional[int]:
     return None
 
 
-def weight_bucket(weight_lb: Optional[int]) -> Optional[str]:
+def weight_bucket(weight_lb: Optional[int | float]) -> Optional[str]:
     if weight_lb is None:
         return None
     if weight_lb <= 180:
@@ -409,7 +409,7 @@ def merge_prefs_from_hints(
     prefs: dict[str, str],
     *,
     height_in: Optional[int] = None,
-    weight_lb: Optional[int] = None,
+    weight_lb: Optional[int | float] = None,
     budget_usd: Optional[int] = None,
     focus_areas: Optional[list[str]] = None,
     free_text: str = "",

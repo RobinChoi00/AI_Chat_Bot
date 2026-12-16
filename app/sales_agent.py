@@ -122,11 +122,15 @@ from sales_intent import (
 )
 from sales_intent_fallback import named_model_in_text, resolve_unclear, revise_recommend
 from sales_policy import (
+    COSTCO_PRICE_FACT,
+    RESTOCK_ALERT_FACT,
     TOPIC_REMOTE_SHIPPING,
     TOPIC_SHIPPING,
     TOPIC_SHOWROOM,
     TOPIC_WHITE_GLOVE,
+    asks_restock_alert,
     detect_topic as detect_policy_topic,
+    mentions_costco,
     policy_answer,
     followup_topic as policy_followup_topic,
 )
@@ -870,7 +874,8 @@ _CONDITION_FEATURE_RE = re.compile(
 def _condition_feature_reply(message: str, prefs: Optional[dict]) -> Optional[SalesReply]:
     """A named chair plus a health condition: published features, no health claim."""
     raw = message or ""
-    if not (_CONDITION_RE.search(raw) and _CONDITION_FEATURE_RE.search(raw)):
+    condition_match = _CONDITION_RE.search(raw)
+    if not (condition_match and _CONDITION_FEATURE_RE.search(raw)):
         return None
     product = _guess_model_from_text(raw) or _focus_product_from_prefs(prefs)
     if product is None:
@@ -881,7 +886,7 @@ def _condition_feature_reply(message: str, prefs: Optional[dict]) -> Optional[Sa
                              ("Heating", product.heating), ("Zero gravity", product.zero_gravity))
         if (shown := _spec_customer_value(value))
     ]
-    condition = _CONDITION_RE.search(raw).group(0).lower()
+    condition = condition_match.group(0).lower()
     body = "\n".join(lines) if lines else "- The back-related specs aren't published for this model."
     return SalesReply(
         reply=(
@@ -1006,7 +1011,10 @@ def _discount_facts_reply(message: str, prefs: Optional[dict], *, domain: str) -
             product = resolve_product(named)
     price_match = looks_like_price_match(message or "")
     seen = seen_price_mention(message or "")
-    if price_match or seen:
+    costco = mentions_costco(message or "")
+    if costco:
+        lines = [COSTCO_PRICE_FACT]
+    elif price_match or seen:
         lines = ["I can't approve a **price match** or change a price in chat. A sales specialist reviews those requests."]
     else:
         lines = ["I can't quote a **discount, coupon, or sale price** here — a specialist has to do that."]
@@ -1016,7 +1024,9 @@ def _discount_facts_reply(message: str, prefs: Optional[dict], *, domain: str) -
             f"Our current storefront price for **{product.display_name}** is "
             f"{_fmt_live_price(snap, product.price_usd)} ({stock_badge(snap)})."
         )
-    if looks_like_price_gap(message or ""):
+    if costco:
+        lines.append("If you'd like, I can help you compare the chairs on this site, or a specialist can walk you through the differences.")
+    elif looks_like_price_gap(message or ""):
         lines.append(
             "Listings at other stores are often a **different chair model** than the one on this site, "
             "even when the name looks similar, so the prices may not line up. "
@@ -1040,7 +1050,10 @@ def _discount_facts_reply(message: str, prefs: Optional[dict], *, domain: str) -
             QuickReply(label="Check a price", payload="price"),
             QuickReply(label="Still connect me to sales", payload="human:confirm"),
         ],
-        tools_used=["human.complete", "policy.price_match" if price_match or seen else "policy.discount_facts"],
+        tools_used=[
+            "human.complete",
+            "policy.costco_price" if costco else "policy.price_match" if price_match or seen else "policy.discount_facts",
+        ],
         products=[product.as_public_dict()] if product is not None else [],
         flow_stage="menu",
     )
@@ -1049,6 +1062,7 @@ def _discount_facts_reply(message: str, prefs: Optional[dict], *, domain: str) -
 _HUMAN_FOOTERS = (
     ("policy.price_match", "Tap **Still connect me to sales** to have a specialist review that price."),
     ("policy.discount_facts", "Tap **Still connect me to sales** if you'd like a specialist to check for an offer."),
+    ("policy.costco_price", "Tap **Still connect me to sales** if you'd like a specialist to compare the models with you."),
 )
 
 
@@ -1519,6 +1533,8 @@ def _stock_reply(
             "\n\nI don't have a confirmed lead time. Sales can check it for this configuration, "
             "delivery ZIP code and service (curbside or White Glove)."
         )
+    if asks_restock_alert(message or ""):
+        reply += f"\n\n{RESTOCK_ALERT_FACT}"
     elif re.search(r"\brestock\w*|\bback\s+in\s+stock\b|\bwhen\b.{0,40}\b(?:available|back)\b", message or "", re.I) and \
             "restock" not in reply.lower():
         reply += (
@@ -2369,7 +2385,7 @@ def _choose_tier_pick(
     if not candidates:
         return None
     products = {name: resolve_product(name) for name, _, _ in candidates}
-    lookups = [
+    lookups: list[tuple[str, Optional[str]]] = [
         (product.handle, product.title or product.display_name or name)
         for name, product in products.items() if product is not None
     ]
@@ -2430,7 +2446,7 @@ def _verified_catalog_picks(
     ]
     if not passing:
         return []
-    lookups = [(p.handle, p.title or p.display_name) for p in passing]
+    lookups: list[tuple[str, Optional[str]]] = [(p.handle, p.title or p.display_name) for p in passing]
     snapshots: dict = {}
     for start in range(0, len(lookups), 32):
         snapshots.update(fetch_stock_many(lookups[start:start + 32], domain=domain, fetcher=fetch_live_stock))
@@ -2504,10 +2520,11 @@ def _closest_catalog_misses(prefs: dict[str, str], *, limit: int = 3) -> list[tu
         if miss == "budget" and prefs.get("budget_max_usd"):
             cap = float(prefs["budget_max_usd"])
             gap = (product.price_usd - cap) / cap if cap else 1.0
-        elif miss == "doorway" and _doorway_limit_in(prefs):
+        elif miss == "doorway":
+            doorway_limit = _doorway_limit_in(prefs)
             width = _published_doorway(product, _doorway_fit_mode(prefs))
-            if width is not None:
-                gap = (width - _doorway_limit_in(prefs)) / _doorway_limit_in(prefs)
+            if doorway_limit and width is not None:
+                gap = (width - doorway_limit) / doorway_limit
         elif miss == "weight_capacity" and prefs.get("weight_lb"):
             fit = lookup_fit_spec(product.display_name)
             cap = getattr(fit, "max_user_lb", None) if fit else None
@@ -2852,16 +2869,16 @@ def _case_recommend_reply(
     )
     model_names = [n for n in [lead, *others] if n]
 
-    products = {name: resolve_product(name) for name in model_names}
+    catalog_products = {name: resolve_product(name) for name in model_names}
     snapshots = fetch_stock_many(
         [(product.handle, product.title or product.display_name or name)
-         for name, product in products.items() if product is not None],
+         for name, product in catalog_products.items() if product is not None],
         domain=domain, fetcher=fetch_live_stock,
     )
     resolved: list[tuple[str, Optional[ProductSpecs], Optional[LiveStockSnapshot]]] = []
     stock_checked = False
     for name in model_names:
-        product = products[name]
+        product = catalog_products[name]
         snap = snapshots.get(product.handle) if product is not None else None
         if snap is not None:
             stock_checked = True
@@ -5864,6 +5881,8 @@ def _respond_turn(
     if not before_handoff and intent.label == INTENT_HUMAN:
         reply = _handoff_reply(intent)
         if not _BARE_HUMAN_REQUEST_RE.match((message or '').strip()):
+            if reply.prefs_patch is None:
+                reply.prefs_patch = {}
             reply.prefs_patch['last_shopper_question'] = (message or '').strip()[:500]
         return _finalize_flow_stage(reply)
 
@@ -6253,15 +6272,17 @@ def respond(message: str, *, payload: Optional[str] = None,
                 captured = _retain_shopper_constraints(shopping_text, data, classify(shopping_text))
         elif not is_owner_repair_followup(raw, data):
             focused_question = owner_purchase_question(raw, data)
-            if focused_question or intent.label not in {INTENT_WARRANTY_REDIRECT, 'parts_technician'}:
-                captured = _retain_shopper_constraints(raw, data, classify(focused_question) if focused_question else intent)
+            if focused_question:
+                captured = _retain_shopper_constraints(raw, data, classify(focused_question))
+            elif intent is not None and intent.label not in {INTENT_WARRANTY_REDIRECT, 'parts_technician'}:
+                captured = _retain_shopper_constraints(raw, data, intent)
     waiting_form = any(data.get(key) for key in _TRANSIENT_FLOW_KEYS if key != 'awaiting_pre_human_question')
     # A showroom request must look like a day/time. A technical question,
     # cancellation or request for a person is never an appointment window.
     time_answer = bool(re.search(r'\b(?:mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?|today|tomorrow|weekday|weekend|morning|afternoon|evening|\d{1,2}(?::\d{2})?\s*(?:am|pm))\b|\b\d{1,2}[/-]\d{1,2}\b', raw, re.I))
     interrupts = intent is not None and intent.label != INTENT_UNCLEAR and (intent.label in HANDOFF_INTENTS or not extract_email(raw))
     if menu or (waiting_form and (interrupts or (data.get('awaiting_showroom_window') and raw and not time_answer))):
-        reset = {key: False for key in _TRANSIENT_FLOW_KEYS}
+        reset: dict[str, object] = {key: False for key in _TRANSIENT_FLOW_KEYS}
         reset['pending_showroom_window'] = ''
         data.update(reset)
     clinical_caution = medical_scope_message(original, language) if original and not payload else None

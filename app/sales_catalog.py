@@ -766,7 +766,7 @@ _BUDGET_NUM_RE = re.compile(
 @dataclass
 class RecommendationRequest:
     height_in: Optional[int] = None
-    weight_lb: Optional[int] = None
+    weight_lb: Optional[int | float] = None
     budget_usd: Optional[int] = None
     focus_areas: list[str] = field(default_factory=list)  # ["back", "neck", "feet"]
     free_text: str = ""

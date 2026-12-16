@@ -26,9 +26,11 @@ Design notes
 from __future__ import annotations
 
 import json
+from datetime import datetime
 from typing import Optional, cast
 
-from sqlalchemy import Column, DateTime, Float, Integer, String, Text, inspect
+from sqlalchemy import DateTime, Float, Integer, String, Text, inspect
+from sqlalchemy.orm import Mapped, mapped_column
 
 from warranty_models import Base, _engine, _now_cst, warranty_db_session
 
@@ -38,26 +40,26 @@ class SalesSession(Base):
 
     __tablename__ = "sales_sessions"
 
-    id              = Column(Integer, primary_key=True, index=True)
-    session_id      = Column(String,  unique=True, index=True, nullable=False)
-    tidio_visitor_id = Column(String, index=True, nullable=True)
-    channel         = Column(String, index=True, default="tidio")  # tidio | web | test
-    domain          = Column(String, index=True, default="unknown")
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    session_id: Mapped[str] = mapped_column(String, unique=True, index=True, nullable=False)
+    tidio_visitor_id: Mapped[Optional[str]] = mapped_column(String, index=True, nullable=True)
+    channel: Mapped[Optional[str]] = mapped_column(String, index=True, default="tidio")  # tidio | web | test
+    domain: Mapped[Optional[str]] = mapped_column(String, index=True, default="unknown")
 
     # Convenience mirrors of the latest classifier / handoff state.
-    last_intent     = Column(String, index=True, nullable=True)
-    last_message    = Column(Text,   nullable=True)
-    status          = Column(String, index=True, default="active")  # active | handoff | closed
+    last_intent: Mapped[Optional[str]] = mapped_column(String, index=True, nullable=True)
+    last_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    status: Mapped[Optional[str]] = mapped_column(String, index=True, default="active")  # active | handoff | closed
 
-    contact_email   = Column(String, nullable=True)
-    contact_phone   = Column(String, nullable=True)
+    contact_email: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    contact_phone: Mapped[Optional[str]] = mapped_column(String, nullable=True)
 
     # Anything we want to persist without a schema migration (buttons chosen,
     # last recommendation set, remembered model, etc.).
-    collected_data  = Column(Text, default="{}")
+    collected_data: Mapped[Optional[str]] = mapped_column(Text, default="{}")
 
-    created_at      = Column(DateTime, default=_now_cst, index=True)
-    updated_at      = Column(DateTime, default=_now_cst, onupdate=_now_cst)
+    created_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=_now_cst, index=True)
+    updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=_now_cst, onupdate=_now_cst)
 
     def get_collected(self) -> dict:
         try:
@@ -93,14 +95,14 @@ class SalesMessage(Base):
 
     __tablename__ = "sales_messages"
 
-    id           = Column(Integer, primary_key=True, index=True)
-    session_id   = Column(String,  index=True, nullable=False)
-    role         = Column(String,  nullable=False)  # "user" | "assistant"
-    content      = Column(Text,    nullable=False)
-    intent       = Column(String,  index=True, nullable=True)
-    handoff      = Column(String,  index=True, nullable=True)   # None | intent label
-    tools_used   = Column(Text,    nullable=True)               # JSON list
-    created_at   = Column(DateTime, default=_now_cst, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    session_id: Mapped[str] = mapped_column(String, index=True, nullable=False)
+    role: Mapped[str] = mapped_column(String, nullable=False)  # "user" | "assistant"
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    intent: Mapped[Optional[str]] = mapped_column(String, index=True, nullable=True)
+    handoff: Mapped[Optional[str]] = mapped_column(String, index=True, nullable=True)  # None | intent label
+    tools_used: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # JSON list
+    created_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=_now_cst, index=True)
 
     def to_dict(self) -> dict:
         try:
@@ -124,17 +126,17 @@ class SalesLead(Base):
 
     __tablename__ = "sales_leads"
 
-    id                = Column(Integer, primary_key=True, index=True)
-    session_id        = Column(String, index=True, nullable=False)
-    email             = Column(String, index=True, nullable=True)
-    phone             = Column(String, nullable=True)
-    domain            = Column(String, index=True, default="unknown")
-    interest_summary  = Column(Text,   nullable=True)
-    reason            = Column(String, index=True, nullable=True)  # discount | eta | human | ...
-    forwarded         = Column(String, index=True, default="pending")  # pending | sent | failed
-    forwarded_error   = Column(Text,   nullable=True)
-    created_at        = Column(DateTime, default=_now_cst, index=True)
-    updated_at        = Column(DateTime, default=_now_cst, onupdate=_now_cst)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    session_id: Mapped[str] = mapped_column(String, index=True, nullable=False)
+    email: Mapped[Optional[str]] = mapped_column(String, index=True, nullable=True)
+    phone: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    domain: Mapped[Optional[str]] = mapped_column(String, index=True, default="unknown")
+    interest_summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    reason: Mapped[Optional[str]] = mapped_column(String, index=True, nullable=True)  # discount | eta | human | ...
+    forwarded: Mapped[Optional[str]] = mapped_column(String, index=True, default="pending")  # pending | sent | failed
+    forwarded_error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=_now_cst, index=True)
+    updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=_now_cst, onupdate=_now_cst)
 
     def to_dict(self) -> dict:
         return {
@@ -161,13 +163,13 @@ class SalesFeedback(Base):
 
     __tablename__ = "sales_feedback"
 
-    id           = Column(Integer, primary_key=True, index=True)
-    session_id   = Column(String, index=True, nullable=False)
-    rating       = Column(String, index=True, nullable=False)  # helpful | not_helpful
-    intent       = Column(String, index=True, nullable=True)   # what was rated
-    domain       = Column(String, index=True, default="unknown")
-    comment      = Column(Text, nullable=True)
-    created_at   = Column(DateTime, default=_now_cst, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    session_id: Mapped[str] = mapped_column(String, index=True, nullable=False)
+    rating: Mapped[str] = mapped_column(String, index=True, nullable=False)  # helpful | not_helpful
+    intent: Mapped[Optional[str]] = mapped_column(String, index=True, nullable=True)  # what was rated
+    domain: Mapped[Optional[str]] = mapped_column(String, index=True, default="unknown")
+    comment: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=_now_cst, index=True)
 
     def to_dict(self) -> dict:
         return {
@@ -190,24 +192,24 @@ class SalesConversion(Base):
 
     __tablename__ = "sales_conversions"
 
-    id                = Column(Integer, primary_key=True, index=True)
-    shopify_order_id  = Column(String, unique=True, index=True, nullable=False)
-    order_number      = Column(String, nullable=True)
-    session_id        = Column(String, index=True, nullable=True)  # None = unattributed
-    email             = Column(String, index=True, nullable=True)
-    domain            = Column(String, index=True, default="unknown")
-    total_usd         = Column(Float, nullable=True)
-    total_amount      = Column(Float, nullable=True)  # original order currency
-    currency          = Column(String, nullable=True)
-    financial_status  = Column(String, nullable=False, default="unknown", server_default="unknown")
-    refunded_amount   = Column(Float, nullable=True, default=0.0)
-    net_paid_amount   = Column(Float, nullable=True)
-    cancelled_at      = Column(DateTime, nullable=True)
-    lifecycle_updated_at = Column(DateTime, nullable=True)  # naive UTC
-    refund_events     = Column(Text, nullable=False, default="{}", server_default="{}")
-    matched_by        = Column(String, index=True, nullable=True)  # session_email | lead_email
-    ordered_at        = Column(DateTime, index=True, nullable=True)
-    created_at        = Column(DateTime, default=_now_cst, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    shopify_order_id: Mapped[str] = mapped_column(String, unique=True, index=True, nullable=False)
+    order_number: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    session_id: Mapped[Optional[str]] = mapped_column(String, index=True, nullable=True)  # None = unattributed
+    email: Mapped[Optional[str]] = mapped_column(String, index=True, nullable=True)
+    domain: Mapped[Optional[str]] = mapped_column(String, index=True, default="unknown")
+    total_usd: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    total_amount: Mapped[Optional[float]] = mapped_column(Float, nullable=True)  # original order currency
+    currency: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    financial_status: Mapped[str] = mapped_column(String, nullable=False, default="unknown", server_default="unknown")
+    refunded_amount: Mapped[Optional[float]] = mapped_column(Float, nullable=True, default=0.0)
+    net_paid_amount: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    cancelled_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    lifecycle_updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)  # naive UTC
+    refund_events: Mapped[str] = mapped_column(Text, nullable=False, default="{}", server_default="{}")
+    matched_by: Mapped[Optional[str]] = mapped_column(String, index=True, nullable=True)  # session_email | lead_email
+    ordered_at: Mapped[Optional[datetime]] = mapped_column(DateTime, index=True, nullable=True)
+    created_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=_now_cst, index=True)
 
     def to_dict(self) -> dict:
         return {

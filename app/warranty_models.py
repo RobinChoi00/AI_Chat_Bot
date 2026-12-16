@@ -27,7 +27,7 @@ from typing import Generator, Optional, cast
 
 import pytz
 from sqlalchemy import (
-    Column, DateTime, Integer, String, Text,
+    DateTime, Integer, String, Text,
     create_engine, event,
 )
 from sqlalchemy.orm import Mapped, declarative_base, mapped_column, sessionmaker
@@ -98,37 +98,37 @@ class WarrantyTicket(Base):
 
     __tablename__ = "warranty_tickets"
 
-    id             = Column(Integer, primary_key=True, index=True)
-    ticket_id      = Column(String,  unique=True, index=True, nullable=False)
-    session_id     = Column(String,  index=True,  nullable=False)
-    domain         = Column(String,  index=True,  default="unknown")
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    ticket_id: Mapped[str] = mapped_column(String, unique=True, index=True, nullable=False)
+    session_id: Mapped[str] = mapped_column(String, index=True, nullable=False)
+    domain: Mapped[Optional[str]] = mapped_column(String, index=True, default="unknown")
 
     # Flowchart traversal state
-    current_node_id = Column(String, nullable=False)
-    status = Column(
+    current_node_id: Mapped[str] = mapped_column(String, nullable=False)
+    status: Mapped[Optional[str]] = mapped_column(
         String, index=True, default="in_progress",
         # in_progress | awaiting_admin | awaiting_evidence |
         # send_info   | sales_handoff  | resolved | closed
     )
 
     # High-level fields extracted during traversal
-    issue_type     = Column(String, nullable=True)   # installation / delivery / defect
-    defect_type    = Column(String, nullable=True)   # air / cosmetic / remote / …
-    model_name     = Column(String, nullable=True)   # chair model entered by customer
+    issue_type: Mapped[Optional[str]] = mapped_column(String, nullable=True)  # installation / delivery / defect
+    defect_type: Mapped[Optional[str]] = mapped_column(String, nullable=True)  # air / cosmetic / remote / …
+    model_name: Mapped[Optional[str]] = mapped_column(String, nullable=True)  # chair model entered by customer
 
     # Flexible bag for any key→value collected from question_text nodes
     # (e.g. order_name, tracking_number).  Stored as JSON string.
-    collected_data = Column(Text, default="{}")
+    collected_data: Mapped[Optional[str]] = mapped_column(Text, default="{}")
 
     # Admin review fields (set by admin via /admin/warranty/{id}/decision)
-    admin_decision = Column(String, nullable=True)   # replacement / tech_dispatch / …
-    admin_note     = Column(Text,   nullable=True)
-    decided_by     = Column(String, nullable=True)
+    admin_decision: Mapped[Optional[str]] = mapped_column(String, nullable=True)  # replacement / tech_dispatch / …
+    admin_note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    decided_by: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     # Message sent to customer after admin decision (filled by admin, surfaced by chat)
-    customer_message = Column(Text, nullable=True)
+    customer_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
-    created_at = Column(DateTime, default=_now_cst)
-    updated_at = Column(DateTime, default=_now_cst, onupdate=_now_cst)
+    created_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=_now_cst)
+    updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=_now_cst, onupdate=_now_cst)
 
     # ------------------------------------------------------------------
     # Helpers
@@ -171,9 +171,9 @@ class WarrantyRuntimeSetting(Base):
 
     __tablename__ = "warranty_runtime_settings"
 
-    key = Column(String, primary_key=True)
-    value = Column(String, nullable=False)
-    updated_at = Column(DateTime, default=_now_cst, onupdate=_now_cst)
+    key: Mapped[str] = mapped_column(String, primary_key=True)
+    value: Mapped[str] = mapped_column(String, nullable=False)
+    updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=_now_cst, onupdate=_now_cst)
 
 
 class WarrantyChatConsent(Base):
@@ -181,14 +181,14 @@ class WarrantyChatConsent(Base):
 
     __tablename__ = "warranty_chat_consents"
 
-    id = Column(Integer, primary_key=True, index=True)
-    session_id = Column(String, unique=True, index=True, nullable=False)
-    domain = Column(String, index=True, default="unknown")
-    policy_store = Column(String, nullable=True)
-    contact_email = Column(String, nullable=True)
-    email_gate_status = Column(String, nullable=True)  # provided | skipped
-    accepted_at = Column(DateTime, default=_now_cst)
-    updated_at = Column(DateTime, default=_now_cst, onupdate=_now_cst)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    session_id: Mapped[str] = mapped_column(String, unique=True, index=True, nullable=False)
+    domain: Mapped[Optional[str]] = mapped_column(String, index=True, default="unknown")
+    policy_store: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    contact_email: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    email_gate_status: Mapped[Optional[str]] = mapped_column(String, nullable=True)  # provided | skipped
+    accepted_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=_now_cst)
+    updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=_now_cst, onupdate=_now_cst)
 
 
 class WarrantyTurn(Base):
@@ -196,14 +196,14 @@ class WarrantyTurn(Base):
 
     __tablename__ = "warranty_turns"
 
-    id              = Column(Integer, primary_key=True, index=True)
-    ticket_id       = Column(String,  index=True, nullable=False)
-    node_id         = Column(String,  nullable=False)
-    node_type       = Column(String,  nullable=True)   # question / instruction / question_text
-    node_prompt     = Column(Text,    nullable=True)   # prompt shown to customer
-    customer_answer = Column(Text,    nullable=True)   # raw customer input
-    answer_key      = Column(String,  nullable=True)   # normalized answer_key matched
-    created_at      = Column(DateTime, default=_now_cst)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    ticket_id: Mapped[str] = mapped_column(String, index=True, nullable=False)
+    node_id: Mapped[str] = mapped_column(String, nullable=False)
+    node_type: Mapped[Optional[str]] = mapped_column(String, nullable=True)  # question / instruction / question_text
+    node_prompt: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # prompt shown to customer
+    customer_answer: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # raw customer input
+    answer_key: Mapped[Optional[str]] = mapped_column(String, nullable=True)  # normalized answer_key matched
+    created_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=_now_cst)
 
     def to_dict(self) -> dict:
         return {
@@ -227,14 +227,14 @@ class WarrantyConversationMessage(Base):
 
     __tablename__ = "warranty_conversation_messages"
 
-    id = Column(Integer, primary_key=True, index=True)
-    ticket_id = Column(String, index=True, nullable=False)
-    session_id = Column(String, index=True, nullable=False)
-    exchange_id = Column(String, index=True, nullable=False)
-    role = Column(String, nullable=False)
-    origin = Column(String, nullable=False)
-    content = Column(Text, nullable=False)
-    created_at = Column(DateTime, default=_now_cst, nullable=False)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    ticket_id: Mapped[str] = mapped_column(String, index=True, nullable=False)
+    session_id: Mapped[str] = mapped_column(String, index=True, nullable=False)
+    exchange_id: Mapped[str] = mapped_column(String, index=True, nullable=False)
+    role: Mapped[str] = mapped_column(String, nullable=False)
+    origin: Mapped[str] = mapped_column(String, nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now_cst, nullable=False)
 
 
 class WarrantyEvidence(Base):
@@ -242,16 +242,16 @@ class WarrantyEvidence(Base):
 
     __tablename__ = "warranty_evidences"
 
-    id                = Column(Integer, primary_key=True, index=True)
-    ticket_id         = Column(String,  index=True, nullable=False)
-    evidence_type     = Column(String,  nullable=False)  # damage_photos / video_of_issue / …
-    file_path         = Column(String,  nullable=True)   # local disk path
-    original_filename = Column(String,  nullable=True)
-    mime_type         = Column(String,  nullable=True)
-    file_size_bytes   = Column(Integer, default=0)
-    emailed           = Column(Integer, default=0)       # 1 = warranty team notified
-    customer_email    = Column(String, nullable=True)    # email entered on upload form
-    created_at        = Column(DateTime, default=_now_cst)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    ticket_id: Mapped[str] = mapped_column(String, index=True, nullable=False)
+    evidence_type: Mapped[str] = mapped_column(String, nullable=False)  # damage_photos / video_of_issue / …
+    file_path: Mapped[Optional[str]] = mapped_column(String, nullable=True)  # local disk path
+    original_filename: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    mime_type: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    file_size_bytes: Mapped[Optional[int]] = mapped_column(Integer, default=0)
+    emailed: Mapped[Optional[int]] = mapped_column(Integer, default=0)  # 1 = warranty team notified
+    customer_email: Mapped[Optional[str]] = mapped_column(String, nullable=True)  # email entered on upload form
+    created_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=_now_cst)
 
     def to_dict(self) -> dict:
         return {
@@ -286,18 +286,18 @@ class RingCentralWebhookEvent(Base):
 
     __tablename__ = "ringcentral_webhook_events"
 
-    id = Column(Integer, primary_key=True, index=True)
-    event_key = Column(String, unique=True, index=True, nullable=False)
-    route = Column(String, index=True, nullable=False)
-    session_id = Column(String, index=True, nullable=True)
-    payload_json = Column(Text, nullable=False)
-    status = Column(String, index=True, default="pending", nullable=False)
-    attempts = Column(Integer, default=0, nullable=False)
-    last_error = Column(String, nullable=True)
-    next_attempt_at = Column(DateTime, index=True, nullable=True)
-    created_at = Column(DateTime, default=_now_utc)
-    updated_at = Column(DateTime, default=_now_utc, onupdate=_now_utc)
-    completed_at = Column(DateTime, nullable=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    event_key: Mapped[str] = mapped_column(String, unique=True, index=True, nullable=False)
+    route: Mapped[str] = mapped_column(String, index=True, nullable=False)
+    session_id: Mapped[Optional[str]] = mapped_column(String, index=True, nullable=True)
+    payload_json: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String, index=True, default="pending", nullable=False)
+    attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    last_error: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    next_attempt_at: Mapped[Optional[datetime]] = mapped_column(DateTime, index=True, nullable=True)
+    created_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=_now_utc)
+    updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=_now_utc, onupdate=_now_utc)
+    completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
 
 
 class RingCentralCallState(Base):
@@ -330,6 +330,8 @@ def _migrate_warranty_schema() -> None:
     """Add columns introduced after initial deploy (SQLite ALTER TABLE)."""
     with _engine.connect() as conn:
         raw = conn.connection.driver_connection
+        if raw is None:
+            return
         cursor = raw.cursor()
         cursor.execute("PRAGMA table_info(warranty_evidences)")
         cols = {row[1] for row in cursor.fetchall()}

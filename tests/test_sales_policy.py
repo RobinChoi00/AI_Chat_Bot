@@ -327,7 +327,8 @@ def test_limits_kinds_stay_honest(monkeypatch):
     assert "english" in spanish.lower()
     paypal = policy_answer(TOPIC_LIMITS, "osakiusa.com", message="do you take PayPal")
     assert "affirm" in paypal.lower()
-    assert "paypal" not in paypal.lower()
+    # Owner-confirmed: PayPal is not accepted.
+    assert "don't accept paypal" in paypal.lower()
     hsa = policy_answer(TOPIC_LIMITS, "osakiusa.com", message="can I use HSA")
     assert "medpaid" in hsa.lower()
     assert "pages/hsa-fsa-massage-chairs" in hsa.lower()
