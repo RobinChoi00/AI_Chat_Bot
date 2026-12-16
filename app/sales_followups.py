@@ -160,6 +160,13 @@ _OLD_CHAIR = re.compile(
     r"\b(?:the\s+)?one\s+that(?:'s|\s+is)\s+broken\b|"
     r"\b(?:the\s+)?(?:prior|old|original|earlier|existing)\s+(?:repair|fault|service\s+(?:case|request))\b", re.I,
 )
+# "Will you haul away my old one?" names the old chair to ask about disposal or
+# trade-in, a pre-purchase policy question rather than a repair.
+_OLD_CHAIR_DISPOSAL = re.compile(
+    r"\b(?:haul(?:ing)?|take|taking|pick(?:ing)?|cart(?:ing)?)\b[^.?!]{0,30}?\baway\b|"
+    r"\b(?:remov(?:e|al|ing)|pick(?:ing)?\s*up|pickup|dispos(?:e|al|ing)|recycl(?:e|ing)|"
+    r"get(?:ting)?\s+rid\s+of|junk|trade[\s-]?ins?|trading\s+in|buy[\s-]*backs?)\b", re.I,
+)
 _NEW_CHAIR = re.compile(
     r"\b(?:the|my|our|a)\s+(?:(?:separate|second|another|new|office)\s+(?:chair|model|one)|new[\s-]+purchase)\b|"
     r"\b(?:the\s+)?one\s+i(?:'m|\s+am)\s+(?:buying|considering|shopping\s+for)\b", re.I,
@@ -269,7 +276,8 @@ def owner_task_clauses(message: str, data: dict) -> tuple[list[str], list[str]]:
 
     raw = (message or '').replace('’', "'")
     pieces = [piece.strip(' ,;') for piece in _TASK_BREAK.split(raw) if piece.strip(' ,;')]
-    repair = [piece for piece in pieces if (_REPAIR.search(piece) or _OLD_CHAIR.search(piece))
+    repair = [piece for piece in pieces if (_REPAIR.search(piece)
+                                            or (_OLD_CHAIR.search(piece) and not _OLD_CHAIR_DISPOSAL.search(piece)))
               and not _NEGATED_REPAIR.search(piece) and not _purchase_in(piece)
               and (not _CONDITIONAL_FAULT.search(piece) or _OLD_CHAIR.search(piece))]
     shopping = [piece for piece in pieces if _purchase_in(piece)

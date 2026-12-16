@@ -277,8 +277,7 @@ _TOPIC_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"put\s+it\s+together|"
             r"carry\s+(?:it\s+)?(?:up|upstairs)|stairs?\s+(?:carry|fee)|"
             r"(?:third|second|fourth)\s+floor|walk[\s-]?up|"
-            r"bring\s+it\s+(?:in|inside|upstairs)|"
-            r"take\s+away\s+(?:my\s+)?old|haul\s+away"
+            r"bring\s+it\s+(?:in|inside|upstairs)"
             r")",
             re.IGNORECASE,
         ),
@@ -361,7 +360,15 @@ _TOPIC_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"trade[\s-]?ins?|trade\s+programs?|buy[\s-]*backs?\b|buy\s+back\s+(?:my|an?|older|old)\b|"
             r"trade\s+(?:in|my|an?)\s+(?:my\s+)?(?:old\s+)?(?:chair|one)|"
             r"buy\s+(?:my|an?)\s+old\s+chair|"
-            r"haul\s+away\s+(?:my\s+)?old|"
+            # Removing or disposing of an old chair has the same answer.
+            r"\bhaul(?:ing)?\s+(?:it\s+)?away|haul[\s-]?away\s+service|"
+            r"\b(?:take|taking|cart|pick)\s+(?:my|our|the|an?)\s+old\s+(?:chair|one|recliner)\s+away\b|"
+            r"\b(?:take|taking|cart|pick)\s+away\s+(?:my|our|the|an?)\s+old|"
+            r"\bpick(?:ing)?\s*up\s+(?:my|our|the|an?)\s+old|"
+            r"\b(?:remov(?:e|al|ing)|dispos(?:e|al|ing)(?:\s+of)?|recycl(?:e|ing)|get(?:ting)?\s+rid\s+of|junk)\s+"
+            r"(?:of\s+)?(?:my|our|the|an?)\s+old\s+(?:chair|one|recliner|massage\s+chair)\b|"
+            r"\bold\s+(?:chair|one|recliner)\b[^.?!]{0,60}\b(?:removal|disposal|recycling|haul|take\s+away|pick\s*up)\b|"
+            r"\b(?:get(?:ting)?\s+rid\s+of|dispos(?:e|ing)\s+of)\s+(?:my|our|the)\s+old\s+(?:chair|one)\b|"
             r"exchange\s+programs?|"
             r"replace\s+previous\s+models?|"
             r"upgrade\s+(?:program|my\s+(?:old\s+)?(?:chair|model|one))"

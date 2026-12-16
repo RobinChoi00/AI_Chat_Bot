@@ -124,3 +124,29 @@ def test_loaded_catalog_product_cannot_capture_generic_old_or_new_one(conversati
     explicit = conversation.say('Correction: the broken chair is actually an Osaki One 4D.')
     assert explicit['intent'] == 'warranty_redirect' and 'Osaki One 4D' in explicit['reply']
     assert conversation.saved['owner_service_case']['model'] == 'Osaki One 4D'
+
+
+@pytest.mark.parametrize('message', [
+    'I am shopping for a new chair. Will you haul away my old one?',
+    "I'm buying a new chair. Can you take my old chair away when you deliver?",
+    'We want to buy a new chair and get rid of the old one. Do you offer removal?',
+    'I am shopping for a new chair. Do you take trade-ins on my old one?',
+    'Do you offer old chair removal?',
+])
+def test_old_chair_disposal_question_is_a_policy_answer_not_a_repair(conversation, message):
+    reply = conversation.say(message)
+    assert reply['intent'] == 'prepurchase_policy', reply['reply']
+    assert 'policy.trade_in' in reply['tools_used']
+    assert 'conversation.dual_task' not in reply['tools_used']
+    assert "don't haul away" in reply['reply'] and 'Warranty' not in reply['reply']
+    assert not conversation.saved.get('owner_service_case')
+
+
+@pytest.mark.parametrize('message', [
+    'My old chair is broken and I want to buy a new chair.',
+    'The remote on my old chair is dead. I also want to buy a new chair.',
+])
+def test_old_chair_fault_with_a_purchase_still_splits_the_tasks(conversation, message):
+    reply = conversation.say(message)
+    assert 'conversation.dual_task' in reply['tools_used'], reply['reply']
+    assert '→ Warranty Department' in reply['reply']
