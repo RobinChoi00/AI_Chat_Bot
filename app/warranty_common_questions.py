@@ -337,8 +337,9 @@ _FEATURE_SHOP_RE = re.compile(
     re.I,
 )
 _DEALER_DEMO_SHOP_RE = re.compile(
-    r"\b(?:where|how)\b.{0,40}\b(?:demo|try|test|sit\s+in)\b|"
-    r"\b(?:demo|try|test)\b.{0,40}\b(?:chair|model|showroom|dealer|store)\b|"
+    # "try to operate the chair" describes using an owned chair, not a demo.
+    r"\b(?:where|how)\b.{0,40}\b(?:demo|try|test|sit\s+in)\b(?!\s+(?:to|and|again)\b)|"
+    r"\b(?:demo|try|test)\b(?!\s+(?:to|and|again)\b).{0,40}\b(?:chair|model|showroom|dealer|store)\b|"
     r"\b(?:local|nearby|nearest)\s+(?:dealer|retailer|showroom|store)\b|"
     r"\b(?:dealer|retailer)\s+locator\b",
     re.I,
@@ -818,8 +819,13 @@ def _is_owned_defect_context(text: str) -> bool:
         return False
     return bool(
         re.search(
-            r"\b(?:my\s+chair|broken|defect|malfunction|not\s+working|won'?t\s+(?:turn|power|start)|"
-            r"error\s*code|repair|technician|already\s+(?:bought|purchased|own))\b",
+            r"\b(?:(?:my|our)\s+chair|broken|defect(?:ive)?|malfunction(?:ing|s)?|not\s+working|"
+            r"won'?t\s+(?:turn|power|start|move|work|recline)|"
+            r"(?:does\s*n[o']?t|did\s*n[o']?t|do\s*n[o']?t|is\s*n[o']?t|can\s*n?[o']?t|cannot|will\s+not)\s+"
+            r"(?:move|work|operate|turn\s+on|power\s+on|start|respond|recline|inflate|heat)|"
+            r"stopped\s+(?:working|moving)|beep(?:s|ing|ed)?|(?:flash|blink)(?:es|ing|ed)|"
+            r"troubleshoot(?:ing)?|error(?:\s*code)?|repair|technician|already\s+(?:bought|purchased|own)|"
+            r"worked\s+(?:fine|properly|well)|plugged\s+it\s+in)\b",
             raw,
             re.I,
         )

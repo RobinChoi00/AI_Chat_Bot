@@ -537,3 +537,35 @@ def test_send_part_at_problem_type_is_not_treated_as_remote_option():
     assert msg is not None
     assert "cannot approve" in msg
     assert "Remote / controller" not in msg or "cannot approve" in msg
+
+
+_OWNED_FAULT_REPORT = (
+    "Titan TI Reflex 3D massage chair. It worked properly on the first day. However, the following day, "
+    "when we plugged it in and tried to use it, the chair started beeping repeatedly, and the Pulse and "
+    "On/Off buttons on the remote control began flashing simultaneously. When we try to operate the chair, "
+    'it responds with a voice message saying "Cannot operate." The chair does not move at all. Could you '
+    "please help us troubleshoot and resolve this issue?"
+)
+
+
+@pytest.mark.parametrize("text", [
+    _OWNED_FAULT_REPORT,
+    "When I try to turn on the chair nothing happens.",
+    "Every time we try to use the chair it shuts off.",
+    "The chair keeps beeping and the remote is blinking.",
+])
+def test_owned_chair_fault_using_try_is_not_a_showroom_demo_question(text):
+    assert not is_sales_bound_opening_question(text)
+    msg = try_factual_common_question(_MENU, text, ticket=_Ticket())
+    assert msg is None or "showroom" not in msg.lower()
+
+
+@pytest.mark.parametrize("text", [
+    "Where can I go to demo your chairs?",
+    "Can I try the chair before buying?",
+    "Is there a showroom near me where I can test a model?",
+    "Is there a local dealer?",
+])
+def test_real_demo_questions_still_go_to_sales(text):
+    msg = try_factual_common_question(_MENU, text, ticket=_Ticket())
+    assert msg is not None and "Showroom / dealer demos" in msg
