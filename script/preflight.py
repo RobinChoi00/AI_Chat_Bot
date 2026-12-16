@@ -29,7 +29,15 @@ def _load_env_file(path: Path) -> None:
             os.environ.setdefault(key, value)
 
 
-_load_env_file(ROOT / ".env")
+def _load_runtime_env(root: Path) -> None:
+    # The backend container reads .env and then the optional host-local
+    # .env.warranty-handoff, where the later file wins. setdefault keeps the
+    # first value, so read the later file first to check what the app will see.
+    for name in (".env.warranty-handoff", ".env"):
+        _load_env_file(root / name)
+
+
+_load_runtime_env(ROOT)
 
 
 def _is_https(value: str) -> bool:
