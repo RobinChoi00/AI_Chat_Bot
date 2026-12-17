@@ -35,6 +35,7 @@ from sales_catalog import (
     compare_products,
     fit_score,
     is_public_browse_pick,
+    list_home_chairs,
     list_active_products,
     looks_like_color_question,
     parse_asked_color,
@@ -2156,17 +2157,17 @@ def _clarify_doorway_fit(prefs: dict[str, str]) -> SalesReply:
 def _hard_limits_rule_out_catalog(prefs: dict[str, str]) -> bool:
     """True when the customer's explicit limits alone exclude every active chair."""
     explicit = {key: prefs[key] for key in ("budget_max_usd", "weight_lb", "mechanism", "excluded_mechanisms",
-                                            "allowed_mechanisms", "doorway_in", "doorway_fit") if prefs.get(key)}
+                                            "allowed_mechanisms", "doorway_in", "doorway_fit", "track") if prefs.get(key)}
     if explicit.get("doorway_in") == "skip":
         explicit.pop("doorway_in")
-    if not any(key in explicit for key in ("budget_max_usd", "weight_lb", "mechanism", "doorway_in")):
+    if not any(key in explicit for key in ("budget_max_usd", "weight_lb", "mechanism", "doorway_in", "track")):
         return False
     modes = [explicit] if explicit.get("doorway_fit") or "doorway_in" not in explicit else [
         {**explicit, "doorway_fit": mode} for mode in ("assembled", "disassembled")
     ]
     return not any(
         product.price_usd is not None and not _product_gate_misses(product, limits)
-        for product in list_active_products() for limits in modes
+        for product in list_home_chairs() for limits in modes
     )
 
 
@@ -2179,9 +2180,11 @@ def _clarify_recommend(missing: str, prefs: dict[str, str]) -> SalesReply:
         "doorway_fit",
     } else "ask_height"
     if missing == "height":
+        limits = stated_limits_label(prefs)
+        noted = f"Noted: **{limits}**. I'll only show chairs that meet these.\n\n" if limits else ""
         return SalesReply(
             reply=(
-                "What's the **user height**? Tap a range, or type it "
+                f"{noted}What's the **user height**? Tap a range, or type it "
                 "(like *5'10*). Then I'll ask the main focus and look for "
                 "models within your requirements."
             ),
@@ -2485,7 +2488,7 @@ def _verified_catalog_picks(
 ) -> list[tuple[ProductSpecs, Optional[LiveStockSnapshot]]]:
     """Best active chair per price shelf that clears every saved limit (whole catalog)."""
     passing = [
-        product for product in list_active_products()
+        product for product in list_home_chairs()
         if product.price_usd is not None and not _product_gate_misses(product, prefs)
     ]
     if not passing:
@@ -2518,6 +2521,22 @@ def _published_doorway(product: ProductSpecs, mode: str) -> Optional[float]:
     return fit.doorway_for_mode(mode) if fit else None
 
 
+def stated_limits_label(prefs: dict[str, str]) -> str:
+    """The hard limits the customer named (budget, mechanism, track), in their words."""
+    bits = []
+    budget = str((prefs or {}).get("budget_max_usd") or "")
+    if budget.replace(".", "", 1).isdigit():
+        bits.append(f"under ${float(budget):,.0f}")
+    allowed = [value for value in str((prefs or {}).get("allowed_mechanisms") or "").split(",") if value]
+    if allowed:
+        bits.append(" or ".join(allowed))
+    elif (prefs or {}).get("mechanism"):
+        bits.append(str(prefs["mechanism"]))
+    if (prefs or {}).get("track"):
+        bits.append(str(prefs["track"]))
+    return ", ".join(bits)
+
+
 def _miss_phrase(product: ProductSpecs, miss: str, prefs: dict[str, str]) -> str:
     if miss == "budget":
         cap = float(prefs.get("budget_max_usd") or 0)
@@ -2543,6 +2562,9 @@ def _miss_phrase(product: ProductSpecs, miss: str, prefs: dict[str, str]) -> str
         return f"is {listed}, not the {wanted} you asked for"
     if miss == "excluded_mechanism":
         return f"is {product.massage_mechanism}, which you ruled out"
+    if miss == "track":
+        listed = product.track_type or "an unlisted track"
+        return f"has {listed}, not the {prefs.get('track')} you asked for"
     if miss == "space":
         return "does not have a verified small-room wall clearance"
     if miss == "height":
@@ -2553,7 +2575,7 @@ def _miss_phrase(product: ProductSpecs, miss: str, prefs: dict[str, str]) -> str
 def _closest_catalog_misses(prefs: dict[str, str], *, limit: int = 3) -> list[tuple[ProductSpecs, str]]:
     """Active chairs that miss exactly one saved limit, closest gap first."""
     rows = []
-    for product in list_active_products():
+    for product in list_home_chairs():
         if product.price_usd is None:
             continue
         misses = _product_gate_misses(product, prefs)
@@ -2674,6 +2696,8 @@ def _tiered_case_recommend_reply(
     ]
     fit_label = ", ".join(b for b in fit_bits if b) or "your answers"
     header = f"Based on **{fit_label}**, here are three options:"
+    if stated_limits_label(prefs):
+        header = f"Based on **{fit_label}** and your limits (**{stated_limits_label(prefs)}**), here are three options:"
 
     public_products: list[dict] = []
     used_models: set[str] = set()
@@ -2774,7 +2798,12 @@ def _tiered_case_recommend_reply(
         return _no_fit_recommend_reply(prefs, defaults_applied=defaults_applied)
 
     count_label = '1 option' if len(picked) == 1 else f'{len(picked)} options'
-    header = f"Based on **{fit_label}**, here are {count_label} within the verified constraints:"
+    limits = stated_limits_label(prefs)
+    are = "is" if len(picked) == 1 else "are"
+    header = f"Based on **{fit_label}**, here {are} {count_label} within the verified constraints:"
+    if limits:
+        header = (f"Based on **{fit_label}** and your limits (**{limits}**), "
+                  f"here {are} {count_label} that {'meets' if len(picked) == 1 else 'meet'} them:")
     if catalog_scan:
         header += (
             "\n\n_The usual shortlist for this profile missed at least one of your limits, "
@@ -6349,6 +6378,13 @@ def respond(message: str, *, payload: Optional[str] = None,
     clinical_caution = medical_scope_message(original, language) if original and not payload else None
     if clinical_caution:
         data['medical_scope_pending'] = True
+        if raw and not captured:
+            # The caution answers this turn; the chair needs it also states are kept for the interview.
+            captured = _retain_shopper_constraints(raw, data, SalesIntent(label=INTENT_RECOMMEND, confidence='low'))
+        health = {**dict(data.get('recommend_prefs') or {}), **dict(captured.get('recommend_prefs') or {}),
+                  'health_caution': '1'}
+        data['recommend_prefs'] = health
+        captured = {**captured, 'recommend_prefs': health}
     if menu:
         reset.update({'awaiting_recommend': False, **_clear_compare_state()})
         data.update(reset)
@@ -6404,6 +6440,16 @@ def respond(message: str, *, payload: Optional[str] = None,
             result.reply += '\n\n' + clinical_caution
     if captured and isinstance(patch.get('recommend_prefs'), dict):
         patch['recommend_prefs'] = {**captured['recommend_prefs'], **patch['recommend_prefs']}
+    saved_rec = {**dict(data.get('recommend_prefs') or {}), **dict(patch.get('recommend_prefs') or {})}
+    cap = str(saved_rec.get('budget_max_usd') or '')
+    if result.intent == INTENT_RECOMMEND and result.products and cap.replace('.', '', 1).isdigit():
+        tops = [float(top.replace(',', '')) for top in re.findall(r"\$[\d,]+–\$([\d,]+) depending on options", result.reply)]
+        if any(top > float(cap) for top in tops):
+            result.reply += (f"\n\n_The starting price fits your ${float(cap):,.0f} budget; "
+                             "some options at checkout raise it above that._")
+    if result.intent == INTENT_RECOMMEND and result.products and saved_rec.get('health_caution'):
+        result.reply += ("\n\n_You mentioned a health condition, so please check with your clinician before using any "
+                         "massage chair. These picks start from adjustable intensity rather than strong pressure._")
     asked_before = str(data.get('last_ask_stage') or '')
     if result.flow_stage.startswith('ask_'):
         patch['last_ask_stage'] = result.flow_stage
@@ -6413,7 +6459,9 @@ def respond(message: str, *, payload: Optional[str] = None,
             and result.flow_stage == asked_before and result.intent == INTENT_RECOMMEND):
         # The same prompt again: say what the answer filled, or that it did not fit.
         rec_after = {**rec_before, **(patch.get('recommend_prefs') or {})}
-        result.reply = interview_note(asked_before[len('ask_'):], rec_before, rec_after) + "\n\n" + result.reply
+        # The saved limits were already confirmed once; the note replaces that line.
+        prompt = re.sub(r"^Noted: \*\*[^\n]*\n\n", "", result.reply)
+        result.reply = interview_note(asked_before[len('ask_'):], rec_before, rec_after) + "\n\n" + prompt
         result.tools_used = [*(result.tools_used or []), 'context.interview_repeat']
     if result.intent == INTENT_RECOMMEND and result.products:
         retained = dict(data.get('recommend_prefs') or {})

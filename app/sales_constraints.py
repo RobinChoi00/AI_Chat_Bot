@@ -112,7 +112,8 @@ def intensity_preference(text: str) -> str | None:
     positive = []
     rejected_strong = False
     for match in re.finditer(
-        r'\b(?:deep[ -]?tissue|strong|firm|deep|intense|hard|gentle|soft|light(?:\s+pressure)?|balanced|medium|moderate|adjustable|customi[sz]e|variable)\b',
+        r'\b(?:deep[ -]?tissue|strong|firm|deep|intense|hard|gentle|soft|light(?:\s+pressure)?|balanced|medium|moderate|adjustable|customi[sz]e|variable|'
+        r'adjust\w*(?=\s+(?:the\s+)?(?:massage\s+)?(?:intensity|pressure|strength|force)))\b',
         text or '', re.I,
     ):
         word = match.group().lower()
@@ -457,7 +458,21 @@ def extract_constraints(text: str, previous: Mapping[str, str] | None = None) ->
     intensity = intensity_preference(raw)
     if intensity:
         out['intensity'] = intensity
+    track = track_preference(raw)
+    if track:
+        out['track'] = track
     return out
+
+
+_TRACK_RE = re.compile(r'\b(sl|l)[\s-]*(?:shaped\s+)?track\b', re.I)
+
+
+def track_preference(text: str) -> str | None:
+    """SL-Track, or L-Track (which an SL-Track also satisfies), when asked for and not ruled out."""
+    match = _TRACK_RE.search(text or '')
+    if match is None or _negated_preference(text, match.start()):
+        return None
+    return 'SL-Track' if match.group(1).lower() == 'sl' else 'L-Track'
 
 
 def doorway_width_from_text(text: str) -> float | None:
@@ -495,6 +510,10 @@ def product_constraint_issues(product, constraints: Mapping[str, str], *, price_
     excluded = set(filter(None, constraints.get('excluded_mechanisms', '').lower().split(',')))
     if any(value in str(getattr(product, 'massage_mechanism', '')).lower() for value in excluded):
         issues.append('excluded_mechanism')
+    track = constraints.get('track')
+    listed_track = str(getattr(product, 'track_type', '') or '')
+    if track and listed_track not in ({'SL-Track'} if track == 'SL-Track' else {'L-Track', 'SL-Track'}):
+        issues.append('track')
     weight = constraints.get('weight_lb')
     if weight:
         fit = lookup_fit_spec(getattr(product, 'display_name', '') or getattr(product, 'title', ''))

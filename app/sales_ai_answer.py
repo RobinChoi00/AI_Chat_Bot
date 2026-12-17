@@ -385,8 +385,15 @@ def _products_in_scope(message: str, result: Any, prefs: dict) -> tuple[list, in
 
     found: list = []
 
+    from sales_catalog import is_home_chair, mentions_non_home_item
+
+    # A vending unit or accessory is described only when the customer asked about one.
+    allow_other_items = mentions_non_home_item(message)
+
     def add(product) -> None:
-        if product is not None and all(have.handle != product.handle for have in found):
+        if product is None or (not allow_other_items and not is_home_chair(product)):
+            return
+        if all(have.handle != product.handle for have in found):
             found.append(product)
 
     for term in split_compare_terms(message) or ():

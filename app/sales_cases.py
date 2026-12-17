@@ -524,7 +524,9 @@ def enrich_implied_prefs(prefs: dict[str, str]) -> dict[str, str]:
     # Once height/weight/space/goal are known, skip intensity/foot questions.
     if all(out.get(k) for k in CORE_PREF_KEYS):
         if not out.get("intensity"):
-            out["intensity"] = _GOAL_INTENSITY.get(goal) or _SECONDARY_DEFAULTS["intensity"]
+            # After a health caution, never assume strong pressure; start adjustable.
+            out["intensity"] = ("Highly Adjustable" if out.get("health_caution")
+                                else _GOAL_INTENSITY.get(goal) or _SECONDARY_DEFAULTS["intensity"])
         if not out.get("foot"):
             out["foot"] = _SECONDARY_DEFAULTS["foot"]
     return out

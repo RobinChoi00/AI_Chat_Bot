@@ -444,9 +444,32 @@ def product_feature_answer(product: ProductSpecs, query: str) -> str | None:
     return f"**{product.display_name}**\n" + "\n".join(lines) if lines else None
 
 
+# Commercial vending chairs, payment readers and accessories are in the store
+# feed too; a home shopper asking about chairs or delivery means none of them.
+_NOT_HOME_CHAIR_RE = re.compile(
+    r"\b(?:vending|nayax|card\s+reader|payment\s+(?:box|obx|terminal|reader)|coin[\s-]?op\w*|"
+    r"covers?|cleaner|package\s+deal|ottoman|aromodule)\b",
+    re.I,
+)
+
+
+def is_home_chair(product: ProductSpecs) -> bool:
+    """A massage chair for home use, not a vending unit, payment reader or accessory."""
+    return not _NOT_HOME_CHAIR_RE.search(f"{product.title} {product.display_name} {product.handle}")
+
+
+def mentions_non_home_item(text: str) -> bool:
+    """The customer asked about a vending unit, payment reader or accessory themselves."""
+    return bool(_NOT_HOME_CHAIR_RE.search(text or ""))
+
+
+def list_home_chairs() -> list[ProductSpecs]:
+    return [product for product in list_active_products() if is_home_chair(product)]
+
+
 def is_public_browse_pick(product: ProductSpecs) -> bool:
     """True for storefront chairs we may show as anonymous price examples."""
-    if product.status.lower() != "active" or product.price_usd is None:
+    if product.status.lower() != "active" or product.price_usd is None or not is_home_chair(product):
         return False
     hay = f"{product.title} {product.display_name} {product.handle}".lower()
     if "costco" in hay:
