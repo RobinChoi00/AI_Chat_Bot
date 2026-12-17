@@ -860,10 +860,13 @@ def _cover_accessory_reply(message: str, prefs: Optional[dict]) -> Optional[Sale
     target = f"**{chair.display_name}**" if chair is not None else "your chair"
     elsewhere = (" I also can't confirm that a cover sold on another site fits or is safe to use on the chair."
                  if re.search(rf"\b(?:{_RETAILERS})\b|\bonline\b|\banother\s+(?:site|store)\b", raw, re.I) else "")
+    from sales_published_answers import COVER_FIT_NOTE
+
     return SalesReply(
         reply=(
-            f"The store lists {names}. I don't have a published fit list for covers, so I can't confirm "
-            f"which one fits {target}.{elsewhere} Sales can confirm the right cover before you order."
+            f"The store lists {names}. {COVER_FIT_NOTE}\n\n"
+            f"There isn't a model-by-model fit list, so I can't confirm a fit for {target}.{elsewhere} "
+            "If your chair is larger than those, Sales can confirm the right cover before you order."
         ),
         intent=INTENT_SPECS,
         quick_replies=[QuickReply(label="Talk to a human", payload="human")],
@@ -1049,6 +1052,8 @@ def _named_compare_pair(message: str) -> bool:
 
 def _discount_facts_reply(message: str, prefs: Optional[dict], *, domain: str) -> SalesReply:
     """Published facts only — never a % — then a specialist can negotiate."""
+    from sales_published_answers import asks_for_coupon_code, coupon_lines
+
     product = _guess_model_from_text(message or "")
     if product is None:
         named = ((prefs or {}).get("pending_primary") or "").strip()
@@ -1061,6 +1066,8 @@ def _discount_facts_reply(message: str, prefs: Optional[dict], *, domain: str) -
         lines = [COSTCO_PRICE_FACT]
     elif price_match or seen:
         lines = ["I can't approve a **price match** or change a price in chat. A sales specialist reviews those requests."]
+    elif asks_for_coupon_code(message or ""):
+        lines = coupon_lines(domain)
     else:
         lines = ["I can't quote a **discount, coupon, or sale price** here — a specialist has to do that."]
     if product is not None:
@@ -5517,6 +5524,41 @@ def _remember_question(result: SalesReply, message: str, payload: Optional[str])
     return result
 
 
+def _published_data_reply(message: str, data: dict, product) -> Optional[SalesReply]:
+    """Manuals, older models and language questions, answered from published sources."""
+    from sales_published_answers import (asks_about_language, asks_for_manual, language_answer,
+                                         legacy_model_answer, legacy_model_match, manual_answer)
+
+    named = _guess_model_from_text(message)
+    asked = data.get('awaiting_manual_model')
+    follow_up = bool(asked and asked == data.get('last_shopper_question') and named is not None
+                     and len(message.split()) <= 6)
+    if asks_for_manual(message) or follow_up:
+        if named is None:
+            return SalesReply(reply=manual_answer(), intent=INTENT_SPECS, tools_used=['support.manual_library'],
+                              prefs_patch={'awaiting_manual_model': message.strip()[:500]},
+                              quick_replies=[QuickReply(label='Talk to a human', payload='human')])
+        return SalesReply(reply=manual_answer(named.display_name, named.vendor or ''),
+                          intent=INTENT_SPECS, tools_used=['support.manual_library'],
+                          prefs_patch={'awaiting_manual_model': '', 'pending_primary': named.handle},
+                          quick_replies=[QuickReply(label='Talk to a human', payload='human')])
+    if product is not None and asks_about_language(message):
+        spec = lookup_fit_spec(product.display_name)
+        details = dict(spec.details) if spec else {}
+        return SalesReply(reply=language_answer(message, product.display_name, details), intent=INTENT_SPECS,
+                          tools_used=['catalog.resolve_product', 'support.language_unpublished'],
+                          prefs_patch={'pending_primary': product.handle},
+                          quick_replies=[QuickReply(label='Talk to a human', payload='human')])
+    if named is None:
+        legacy = legacy_model_match(message)
+        if legacy is not None:
+            return SalesReply(reply=legacy_model_answer(*legacy), intent=INTENT_SPECS,
+                              tools_used=['support.legacy_model'],
+                              quick_replies=[QuickReply(label='Recommend a chair', payload='recommend'),
+                                             QuickReply(label='See all models', payload='list')])
+    return None
+
+
 def _answer_specific_shopper_request(message: str, prefs: Optional[dict], *, domain: str) -> Optional[SalesReply]:
     """Let explicit questions outrank older context and generic spec templates."""
     from sales_answer_first import (replacement_parts_answer, requests_stock, vivant_settings_answer,
@@ -5545,6 +5587,9 @@ def _answer_specific_shopper_request(message: str, prefs: Optional[dict], *, dom
         return SalesReply(reply=guide, intent=INTENT_SPECS, tools_used=['support.model_guide'],
                           prefs_patch={'pending_primary': 'osaki-pro-vivant-5d'},
                           quick_replies=[QuickReply(label='Talk to a human', payload='human')])
+    published = _published_data_reply(message, data, product)
+    if published is not None:
+        return published
 
     topic = detect_policy_topic(message)
     if topic == TOPIC_LEASE or (topic == TOPIC_TECHNICAL_SERVICE and intent.label != INTENT_WARRANTY_REDIRECT) or (topic == TOPIC_SHOWROOM and local_dealer_requested(message)):

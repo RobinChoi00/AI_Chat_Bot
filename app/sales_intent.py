@@ -671,6 +671,15 @@ def _prepurchase_policy_topic(text: str) -> Optional[str]:
     return detect_topic(text)
 
 
+# "receipt" is often mistyped ("receipyt", "reciept"); "my receipt" is itself an existing order.
+_ORDER_DOCUMENT_RE = re.compile(r"\b(?:invoices?|rec(?:ei|ie|e|i)p?y?ts?)\b", re.I)
+_MY_ORDER_DOCUMENT_RE = re.compile(
+    r"\b(?:my|our)\s+(?:order\s+)?(?:invoices?|rec(?:ei|ie|e|i)p?y?ts?)\b|"
+    r"\b(?:copy|duplicate|resend|re-send|another)\s+(?:of\s+)?(?:my|the|our)?\s*(?:invoices?|rec(?:ei|ie|e|i)p?y?ts?)\b",
+    re.I,
+)
+
+
 def classify(text: str) -> SalesIntent:
     """Classify a customer message into a sales intent.
 
@@ -708,7 +717,7 @@ def classify(text: str) -> SalesIntent:
         not re.fullmatch(r"(?:switch|change|modify)\s+my\s+order", term, re.I)
         for term in cancellation_hits
     )
-    if is_post_purchase(raw) and re.search(r"\b(?:invoice|receipt)\b", raw, re.I):
+    if _ORDER_DOCUMENT_RE.search(raw) and (is_post_purchase(raw) or _MY_ORDER_DOCUMENT_RE.search(raw)):
         return SalesIntent(label=INTENT_ORDER_STATUS, confidence="high", handoff=True,
                            matched_terms=("order_document",))
     order_change_hits = _requested_matches(_EXISTING_ORDER_CHANGE_RE, raw)

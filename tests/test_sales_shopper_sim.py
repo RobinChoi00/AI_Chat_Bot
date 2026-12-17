@@ -613,7 +613,7 @@ def test_production_unclear_phrases_never_dump_the_menu():
         ),
         ("is this a brand new chair?", "prepurchase_policy", ("new",), ("open-box deal",)),
         ("which product is right for me?", "recommend", ("height",), ()),
-        ("need manual", "warranty_redirect", ("submit", "warranty team"), ()),
+        ("need manual", "specs", ("otasupport.com", "warranty team"), ("submit it",)),
         (
             "how to connect osaki app to the chair",
             "warranty_redirect",

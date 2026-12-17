@@ -447,6 +447,7 @@ _TOPIC_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"where\s+(?:can|could)\s+i\s+see\s+(?:the|this|a)\s+chair|"
             r"(?:local|nearby|nearest)\s+(?:dealer|retailer)|"
             r"(?:dealer|retailer)s?\s+(?:in|near)\b|"
+            r"(?:locations?|stores?|shops?|dealers?|retailers?|showrooms?)\b.{0,20}\b(?:near|close\s+to|around)\s+(?:me|us|here|my\s+(?:area|city|zip))\b|"
             r"in\s+person|"
             r"visit\s+(?:you|your|the)|come\s+see|"
             r"where\s+are\s+you\s+located|your\s+address|"
@@ -539,6 +540,7 @@ def detect_topic(text: str) -> Optional[str]:
     # A location in a showroom question is not a shipping destination.
     if re.search(
         r"\b(?:showroom|local\s+dealer|nearby\s+dealer|nearest\s+dealer|"
+        r"(?:locations?|stores?|shops?|dealers?|retailers?)\b.{0,20}\b(?:near|close\s+to|around)\s+(?:me|us|here|my\s+(?:area|city|zip))|"
         r"dealers?\s+(?:in|near)|where\s+(?:(?:can|could)\s+i\s+|to\s+)?"
         r"(?:try|test|demo)|where\s+(?:can|could)\s+i\s+go\s+to\s+(?:demo|try|test))\b",
         raw,
@@ -704,6 +706,15 @@ def _technical_service_answer(domain: str, message: str = "") -> str:
 
 
 def _shipping_answer(domain: str, message: str = "") -> str:
+    from sales_published_answers import SHIP_OUT_NOTE, asks_ship_out_time
+
+    text = _shipping_answer_body(domain, message)
+    if asks_ship_out_time(message):
+        return SHIP_OUT_NOTE + "\n\n" + text
+    return text
+
+
+def _shipping_answer_body(domain: str, message: str = "") -> str:
     url = _policy_url(domain, "pages/shipping-handling")
     raw = message or ""
     timing = ("Standard **curbside** delivery currently takes **up to 2 weeks**, and **White Glove** "
