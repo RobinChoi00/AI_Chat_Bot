@@ -138,6 +138,7 @@ def purge_chat_records(
             ("sales_leads", "updated_at", chat_cutoff),
             ("sales_feedback", "created_at", chat_cutoff),
             ("sales_events", "created_at", chat_cutoff),
+            ("sales_route_checks", "created_at", chat_cutoff),
             ("chat_feedback", "updated_at", chat_cutoff),
             ("customer_journey_events", "created_at", chat_cutoff),
         ):
@@ -206,6 +207,7 @@ def purge_chat_records(
                           for table, date_col in (
                               ("sales_messages", "created_at"), ("sales_leads", "updated_at"),
                               ("sales_feedback", "created_at"), ("sales_events", "created_at"),
+                              ("sales_route_checks", "created_at"),
                           )}
         recent_sales = {str(record["session_id"]) for records in sales_children.values()
                         for record in records if not old(record[-1], case_cutoff)}

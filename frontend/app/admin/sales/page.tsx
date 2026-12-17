@@ -77,6 +77,9 @@ export default async function AdminSalesPage({
           <Link href="/admin/history?source=sales" className="mt-2 inline-block text-sm text-indigo-700 underline">
             View all Sales conversations →
           </Link>
+          <Link href="/admin/sales/routing" className="ml-4 mt-2 inline-block text-sm text-indigo-700 underline">
+            Routing check →
+          </Link>
         </div>
       </header>
       <main className="mx-auto max-w-7xl px-6 py-6">

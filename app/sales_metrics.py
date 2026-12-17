@@ -426,3 +426,19 @@ async def sales_metrics(
         "daily": daily_rows,
         "artifacts": sales_artifact_health(),
     }
+
+
+@router.get("/admin/sales/route-checks")
+async def sales_route_checks(
+    days: int = Query(14, ge=1, le=_MAX_DAYS),
+    limit: int = Query(50, ge=1, le=200),
+    x_admin_key: Optional[str] = Header(default=None),
+) -> dict[str, Any]:
+    """Shadow-mode agreement between the routing rules and the router model."""
+    _require_admin(x_admin_key)
+    import sys as _sys
+
+    _sys.path.insert(0, str(Path(__file__).parent))
+    from sales_route_check import summarize  # noqa: WPS433
+
+    return summarize(days=days, limit=limit)

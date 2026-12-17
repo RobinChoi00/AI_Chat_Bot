@@ -314,8 +314,8 @@ def record_message(
     intent: Optional[str] = None,
     handoff: Optional[str] = None,
     tools_used: Optional[list[str]] = None,
-) -> None:
-    """Append a message to the sales_messages log."""
+) -> Optional[int]:
+    """Append a message to the sales_messages log and return its row id."""
     with warranty_db_session() as db:
         row = SalesMessage(
             session_id=session_id,
@@ -326,6 +326,8 @@ def record_message(
             tools_used=json.dumps(tools_used or []),
         )
         db.add(row)
+        db.flush()
+        return row.id
 
 
 def recent_messages(session_id: str, *, limit: int = 6) -> list[dict]:

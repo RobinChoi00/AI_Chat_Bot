@@ -58,6 +58,7 @@ from sales_models import (
     record_message,
     update_session_last_intent,
 )
+from sales_route_check import record_route_check, should_check
 from store_config import is_supported_storefront_domain, normalize_storefront_domain
 from warranty_models import warranty_db_session
 
@@ -275,8 +276,9 @@ async def sales_chat(
             domain=domain,
         )
 
+    user_message_id = None
     if message:
-        record_message(body.session_id, role="user", content=message, intent=reply.intent)
+        user_message_id = record_message(body.session_id, role="user", content=message, intent=reply.intent)
     if payload:
         record_message(
             body.session_id,
@@ -311,6 +313,15 @@ async def sales_chat(
     )
     from sales_journey import record_reply
     record_reply(body.session_id, domain, reply)
+    if should_check(reply, effective_message):
+        # Shadow mode: a second opinion on routes toward a person, after the reply is sent.
+        previous = next((turn.get("content", "") for turn in reversed(prefs.get("_recent_turns") or [])
+                         if isinstance(turn, dict) and turn.get("role") == "assistant"), "")
+        background_tasks.add_task(
+            record_route_check, session_id=body.session_id, user_message_id=user_message_id,
+            message=effective_message, routed_intent=reply.intent, handoff=reply.handoff,
+            previous_reply=str(previous),
+        )
     return _reply_to_response(reply, body.session_id, domain)
 
 
