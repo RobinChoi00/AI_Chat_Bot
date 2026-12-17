@@ -1062,11 +1062,12 @@ def _discount_facts_reply(message: str, prefs: Optional[dict], *, domain: str) -
     price_match = looks_like_price_match(message or "")
     seen = seen_price_mention(message or "")
     costco = mentions_costco(message or "")
+    coupon = not (costco or price_match or seen) and asks_for_coupon_code(message or "")
     if costco:
         lines = [COSTCO_PRICE_FACT]
     elif price_match or seen:
         lines = ["I can't approve a **price match** or change a price in chat. A sales specialist reviews those requests."]
-    elif asks_for_coupon_code(message or ""):
+    elif coupon:
         lines = coupon_lines(domain)
     else:
         lines = ["I can't quote a **discount, coupon, or sale price** here — a specialist has to do that."]
@@ -1105,6 +1106,7 @@ def _discount_facts_reply(message: str, prefs: Optional[dict], *, domain: str) -
         tools_used=[
             "human.complete",
             "policy.costco_price" if costco else "policy.price_match" if price_match or seen else "policy.discount_facts",
+            *(["policy.coupon_code"] if coupon else []),
         ],
         products=[product.as_public_dict()] if product is not None else [],
         flow_stage="menu",

@@ -40,6 +40,14 @@ ELIGIBLE_INTENTS = frozenset({
 # Drafts for these run an interview or a menu; only a real question replaces them.
 _QUESTION_ONLY_INTENTS = frozenset({"recommend", "greeting", "intensity"})
 _SKIP_TOOLS = frozenset({"policy.medical_scope", "policy.currency_scope"})
+# Drafts built from published pages that FACTS do not carry (the support library,
+# the dealer locator, the cover page, older models). A rewrite limited to FACTS
+# would drop exactly the detail that answers the question, so they go out as written.
+_PUBLISHED_SOURCE_TOOLS = frozenset({
+    "support.manual_library", "support.legacy_model", "support.language_unpublished",
+    "support.model_guide", "catalog.accessory_fit", "policy.coupon_code",
+})
+_PUBLISHED_SOURCE_LINKS = re.compile(r"otasupport\.com|find-your-osaki-store", re.I)
 _SKIP_STAGES = frozenset({"handoff", "lead", "warranty", "model_confirm"})
 _TOPIC_INTENTS = {
     "specs": "specs", "price": "price", "stock": "stock", "compare": "compare",
@@ -79,6 +87,8 @@ def should_answer(message: str, result: Any, prefs: Optional[dict]) -> bool:
     if result.intent not in ELIGIBLE_INTENTS or result.flow_stage in _SKIP_STAGES:
         return False
     if _SKIP_TOOLS.intersection(result.tools_used or []):
+        return False
+    if _PUBLISHED_SOURCE_TOOLS.intersection(result.tools_used or []) or _PUBLISHED_SOURCE_LINKS.search(result.reply or ""):
         return False
     data = prefs or {}
     from sales_agent import _TRANSIENT_FLOW_KEYS

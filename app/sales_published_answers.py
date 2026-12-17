@@ -264,7 +264,7 @@ def coupon_lines(domain: str) -> list[str]:
 COVER_FIT_NOTE = (
     "The product page describes the **Massage Chair Cover** as elastic and made to adapt to any size. "
     "It shows the fit on a smaller chair (Osaki Platinum Vera 4D+, 30.5\" W × 51\" L × 50\" H) and a larger "
-    "one (OS-Pro 4D DuoMax, 31.5\" W × 68\" L × 50\" H), with a **Standard (no brand)** or **Titan** style."
+    "one (OS-Pro 4D DuoMax, 31.5\" W × 68\" L × 50\" H)."
 )
 
 

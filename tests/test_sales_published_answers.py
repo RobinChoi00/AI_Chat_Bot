@@ -189,3 +189,27 @@ def test_ship_out_question_says_no_separate_time_is_published():
 def test_delivery_time_and_hold_requests_keep_their_answers():
     assert not asks_ship_out_time('How long does shipping take')
     assert not asks_ship_out_time('can you ship it out later')
+
+
+# --- The AI rewrite keeps these drafts ------------------------------------------------------
+
+@pytest.mark.parametrize('message', [
+    'How do I download the chairs manuals',
+    'was there ever a model called the OS pro maxium',
+    'is Titan Ignite Sync 3D+2D support chinese setting?',
+    'You chair cover will fit all Osaki model massage chair?',
+    'whats the coupon code?',
+    'Is there a dealer near me where I can try your chairs?',
+])
+def test_published_source_drafts_are_not_rewritten_from_facts(message):
+    from sales_ai_answer import should_answer
+
+    reply = respond(message, prefs={})
+    assert not should_answer(message, reply, {})
+
+
+def test_an_ordinary_spec_question_can_still_be_rewritten():
+    from sales_ai_answer import should_answer
+
+    message = 'How many airbags does the Osaki Solo Flex 4D have?'
+    assert should_answer(message, respond(message, prefs={}), {})
