@@ -931,6 +931,13 @@ _CONTACT_INFO_RE = re.compile(
     r"\bcontact\s+(?:info|information|details)\b",
     re.I,
 )
+# "Who do I call?" asks for a number; a chair fault in the same message stays with Warranty.
+_CALL_WHO_RE = re.compile(
+    r"\b(?:who|where|what\s+(?:phone\s+)?number)\s+(?:do|can|should|would)\s+i\s+(?:call|phone|ring|contact|reach)\b|"
+    r"\bcan\s+i\s+(?:call|phone|ring)\s+(?:you|sales|someone|anyone|your\s+team|the\s+store)?\s*[?.!]*$|"
+    r"\b(?:number|phone)\s+(?:to|i\s+can)\s+call\b",
+    re.I,
+)
 
 
 _CONTACT_UNREACHABLE_RE = re.compile(
@@ -969,7 +976,8 @@ def _company_contact_reply(message: str, *, domain: str) -> Optional[SalesReply]
         _CONTACT_UNREACHABLE_RE.search(raw)
         and not _WARRANTY_FAULT_WORDS_RE.search(_CONTACT_UNREACHABLE_RE.sub(" ", raw))
     )
-    if unreachable or _CONTACT_INFO_RE.search(raw):
+    call_who = bool(_CALL_WHO_RE.search(raw) and not _WARRANTY_FAULT_WORDS_RE.search(raw))
+    if unreachable or call_who or _CONTACT_INFO_RE.search(raw):
         sales = support_contact("sales", domain)
         warranty = support_contact("warranty", domain)
         sales_email = f"**{sales['email']}** · " if sales.get("email") else ""
@@ -5662,7 +5670,22 @@ def _respond_turn(
         if named_for_attr is not None:
             answer = _specs_reply(f"{pending_attr} {named_for_attr.display_name}", domain=domain, prefs=prefs)
             answer.prefs_patch = {**(answer.prefs_patch or {}), "pending_attribute_question": ""}
+            answer.tools_used = [*(answer.tools_used or []), "context.pending_answer"]
+            asked_height = extract_constraints(pending_attr).get("height_in")
+            if asked_height and re.search(r"\b(?:fit|tall|height|short)\b", pending_attr, re.I):
+                # Answer the height the customer asked about before the model was named.
+                answer.reply = height_guidance(float(asked_height), named_for_attr) + "\n\n" + answer.reply
             return _remember_question(_finalize_flow_stage(answer), message, payload)
+        if not before_handoff:
+            from sales_context import _pair_from_prefs
+            from sales_turn_context import ask_which_model_reply, unknown_referent_question
+
+            has_focus = (_guess_model_from_text(message) is not None
+                         or _focus_product_from_prefs(prefs) is not None
+                         or _pair_from_prefs(prefs or {}) is not None)
+            if (unknown_referent_question(message, has_focus=has_focus)
+                    and classify(message).label not in HANDOFF_INTENTS):
+                return _remember_question(_finalize_flow_stage(ask_which_model_reply(message)), message, payload)
         specific = _answer_specific_shopper_request(message, prefs, domain=domain)
         if specific is not None:
             if not before_handoff and (prefs or {}).get('awaiting_pre_human_question'):
@@ -6269,8 +6292,10 @@ def respond(message: str, *, payload: Optional[str] = None,
     from sales_language import currency_scope_message, localize_reply, medical_scope_message, prepare_message
     from sales_followups import (is_owner_repair_followup, owner_purchase_model_patch,
                                  owner_purchase_question, owner_task_clauses)
+    from sales_turn_context import closing_reply, interview_note, is_closing
 
     data = dict(prefs or {})
+    rec_before = dict(data.get('recommend_prefs') or {})
     original = (message or '').strip()
     from sales_safety import interrupt_sales_for_safety
 
@@ -6346,6 +6371,8 @@ def respond(message: str, *, payload: Optional[str] = None,
             tools_used=['policy.currency_scope'],
             quick_replies=[QuickReply(label='Talk to a human', payload='human')],
         ))
+    elif not payload and not before_handoff and not waiting_form and is_closing(raw):
+        result = _finalize_flow_stage(closing_reply(raw))
     elif not before_handoff and re.search(r'\b(?:just answer|already (?:asked|told)|stop (?:asking|repeating)|not what i asked|you (?:are not|aren.t) listening)\b', raw, re.I):
         result = SalesReply(reply="I haven't resolved your question clearly. A sales specialist can help with the exact model or requirement; please use **Talk to a human** below.", intent=INTENT_HUMAN, handoff=True, handoff_reason='answer_unresolved', quick_replies=[QuickReply(label='Talk to a human', payload='human:confirm')], flow_stage='handoff')
         result = _finalize_flow_stage(result)
@@ -6377,6 +6404,17 @@ def respond(message: str, *, payload: Optional[str] = None,
             result.reply += '\n\n' + clinical_caution
     if captured and isinstance(patch.get('recommend_prefs'), dict):
         patch['recommend_prefs'] = {**captured['recommend_prefs'], **patch['recommend_prefs']}
+    asked_before = str(data.get('last_ask_stage') or '')
+    if result.flow_stage.startswith('ask_'):
+        patch['last_ask_stage'] = result.flow_stage
+    elif asked_before:
+        patch['last_ask_stage'] = ''
+    if (raw and not payload and not before_handoff and asked_before
+            and result.flow_stage == asked_before and result.intent == INTENT_RECOMMEND):
+        # The same prompt again: say what the answer filled, or that it did not fit.
+        rec_after = {**rec_before, **(patch.get('recommend_prefs') or {})}
+        result.reply = interview_note(asked_before[len('ask_'):], rec_before, rec_after) + "\n\n" + result.reply
+        result.tools_used = [*(result.tools_used or []), 'context.interview_repeat']
     if result.intent == INTENT_RECOMMEND and result.products:
         retained = dict(data.get('recommend_prefs') or {})
         retained.update(patch.get('recommend_prefs') or {})
@@ -6407,7 +6445,11 @@ def respond(message: str, *, payload: Optional[str] = None,
         from sales_ai_answer import answer_with_facts
         from sales_language import localize_labels
 
-        written = answer_with_facts(original, result, data, domain=domain, language=language)
+        # A model name that answers "which chair?" is read with the question it answers.
+        pending_question = str(data.get('pending_attribute_question') or '')
+        asked = (f"{pending_question} {original}" if pending_question and 'context.pending_answer' in result.tools_used
+                 else original)
+        written = answer_with_facts(asked, result, data, domain=domain, language=language)
         if written is not None:
             return localize_labels(written, language)
     return localize_reply(result, language, data)
