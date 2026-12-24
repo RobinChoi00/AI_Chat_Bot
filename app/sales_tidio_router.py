@@ -307,8 +307,9 @@ def _run_sales_turn(
     action = _next_action(result.intent, result.handoff)
     is_warranty_route = result.intent in WARRANTY_ROUTE_INTENTS
 
+    user_message_id = None
     if message:
-        record_message(
+        user_message_id = record_message(
             session_id,
             role="user",
             content=message,
@@ -340,6 +341,12 @@ def _run_sales_turn(
     from sales_events import issue_event_token
     from sales_journey import record_reply
     record_reply(session_id, stored_domain, result)
+    from sales_route_check import schedule_route_check
+    # A tapped or numbered button leaves effective_message empty, so only typed turns are checked.
+    schedule_route_check(
+        background_tasks, reply=result, message=effective_message, session_id=session_id,
+        user_message_id=user_message_id, recent_turns=prefs.get("_recent_turns"),
+    )
 
     return {
         "reply": result.reply,

@@ -500,6 +500,10 @@ def looks_like_compare_pair(message: str) -> bool:
     pair = split_compare_terms(message or "")
     if pair is None:
         return False
+    from sales_model_questions import has_compare_cue, mentioned_models
+
+    if len((message or "").split()) > 6 and not has_compare_cue(message) and len(mentioned_models(message)) < 2:
+        return False  # "I need the replacement of chair cushion and cover" compares nothing.
     left = lookup_shop_models(pair[0])
     right = lookup_shop_models(pair[1])
     if left.vague or right.vague:

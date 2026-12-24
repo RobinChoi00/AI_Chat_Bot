@@ -326,7 +326,7 @@ def test_named_model_follow_ups_stay_on_that_model(chat):
     zone, _ = chat('Can I choose different massage strength for my calves than for my back? If not verified, please say so.')
     assert zone['reply'].startswith('Not verified')
     adjustable, _ = chat('Does Titan TP-Epic 4D have adjustable massage intensity?')
-    assert adjustable['reply'].startswith('Adjustable intensity is not listed')
+    assert '**3** massage intensity levels' in adjustable['reply']
     width, _ = chat('Is the Osaki 4D Maestro LE 2.0 narrower than 30 inches assembled?')
     assert 'wider than 30"' in width['reply']
 

@@ -7,6 +7,7 @@ import re
 _STOCK = re.compile(r"\b(?:in stock|out of stock|have\s+(?:it|this|that)\s+in\s+stock|stock availability|available\s+(?:to buy|to order))\b", re.I)
 _PARTS = re.compile(
     r"\b(?:replacement|replace|order|buy|get|need)\b[^.!?]{0,30}\b(?:upholstery|remote(?:\s+control)?)\b"
+    r"|\bparts?\s+(?:page|store|shop|catalog(?:ue)?|list|section|web\s*site|site|department)\b"
     r"|\b(?:loose|unmatched|disconnected|unplugged|unidentified)\s+(?:wire|connector|connection)\b"
     r"|\b(?:connector|connection)\b[^.!?]{0,48}\b(?:no\s+mate|doesn['’]?t\s+(?:seem\s+to\s+)?have\s+a\s+mate)\b", re.I,
 )
@@ -18,7 +19,7 @@ _GUIDE = re.compile(r"\b(?:manual|video|tutorial|instructions?|guide|help\s+with
 _OWNER = re.compile(r"\b(?:have|own|purchased|bought|my|got)\b", re.I)
 _VIVANT = re.compile(r"\bvivant\s*5d\b", re.I)
 _YOGA = re.compile(r"\bsimilar\s+to\b[^.!?]{0,30}\byoga\s*flex\b", re.I)
-_HIGHER_CAPACITY = re.compile(r"\b(?:accommodat\w*|support\w*|hold\w*|handle\w*)\s+more\s+weight\b|\b(?:higher|greater)\s+(?:user\s+)?weight\s+(?:limit|capacity)\b", re.I)
+_HIGHER_CAPACITY = re.compile(r"\b(?:accomm?odat\w*|support\w*|hold\w*|handle\w*)\s+more\s+weight\b|\b(?:higher|greater)\s+(?:user\s+)?weight\s+(?:limit|capacity)\b", re.I)
 
 
 def requests_stock(message: str) -> bool:
@@ -26,13 +27,20 @@ def requests_stock(message: str) -> bool:
 
 
 def replacement_parts_answer(message: str, *, continuing_parts: bool) -> str | None:
-    if not (_PARTS.search(message) or continuing_parts and _PARTS_MODEL_RESTATEMENT.fullmatch(message.strip())):
+    from sales_plain_questions import asks_for_part
+
+    if not (_PARTS.search(message) or asks_for_part(message) or continuing_parts and _PARTS_MODEL_RESTATEMENT.fullmatch(message.strip())):
         return None
     # Do not turn a hypothetical feature/coverage question into an order.
     if re.search(r"\b(?:does\s+it\s+come\s+with|included\s+in\s+the\s+box|what\s+if)\b", message, re.I):
         return None
     raw = message.lower()
-    if "4000xt" in raw or re.search(r"\b(?:connector|connection|wire)\b", raw):
+    if re.search(r"\bparts?\s+(?:page|store|shop|catalog(?:ue)?|list|section|web\s*site|site|department)\b", raw):
+        lead = ("I don't have a parts page or parts price list to link. Warranty Support handles replacement parts "
+                "and can confirm the right part and availability for your model. ")
+    elif "upholstery" in raw and "4000xt" in raw:
+        lead = "Warranty Support can check **OS-4000XT** replacement upholstery by panel and color. "
+    elif "4000xt" in raw and re.search(r"\b(?:remote|controller|connector|connection|wire|plug|cord)\b", raw) or re.search(r"\b(?:connector|connection|wire)\b", raw):
         lead = ("For an **OS-4000XT** replacement remote, Warranty Support needs to confirm the exact compatible part and availability. "
                 if "4000xt" in raw else "Warranty Support needs to identify the connector or compatible replacement part. ")
         if re.search(r"\b(?:connector|connection|wire)\b", raw):
@@ -40,8 +48,10 @@ def replacement_parts_answer(message: str, *, continuing_parts: bool) -> str | N
     elif "cyber" in raw or "upholstery" in raw:
         lead = ("For **OS-3D Cyber Pro** upholstery, Warranty Support can check availability for the exact panel and color. "
                 if "cyber" in raw else "Warranty Support can check replacement upholstery by model, panel and color. ")
-    else:
+    elif re.search(r"\bremote\b(?!\s+(?:holder|arm|stand|mount))", raw):
         lead = "Warranty Support can confirm the correct replacement remote and whether it is available. "
+    else:
+        lead = "Warranty Support can confirm the right replacement part for your model and whether it is available. "
     return lead + ("Contact **1-888-848-2630 ext. 3** or **service@osakititan.com** and have the model label and a photo of the part ready. "
                    "Part price and coverage need review. [Official support](https://otasupport.com/)")
 

@@ -142,6 +142,8 @@ _EXPLICIT_NEW_PURCHASE_RE = re.compile(
 _LOCAL_DEALER_RE = re.compile(
     r"\b(?:near|nearby|nearest|closest|local|around|(?:my|this)\s+area|zip(?:\s*code)?)\b|"
     r"\b(?:dealers?|retailers?|showrooms?)\s+in\b|"
+    r"\b(?:locations?|stores?|shops?|places?|somewhere|anywhere)\s+in\s+(?!person\b|stock\b)[^.?!]{2,60}?"
+    r"\b(?:try|test|demo|see|sit\s+in)\b|"
     r"\b(?:i\s+am|i['’]m|we\s+are|we['’]re|i\s+live|we\s+live)\s+(?:in|from)\b|"
     r"\bwhere\b.{0,40}\b(?:can|could)\s+i\s+go\s+to\s+(?:demo|try|test)\b|"
     r"\b(?:demo|try|test)\b.{0,24}\byour\s+chairs?\b",
@@ -501,6 +503,9 @@ _TOPIC_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"takes?\s+(?:to\s+)?(?:ship|deliver|arrive)|"
             r"\bby\s+(?:christmas|xmas|the\s+holidays?)\b|"
             r"\bhow\s+fast\b.{0,40}\b(?:get|receive|have)\b|"
+            r"\bhow\s+(?:quickly|soon|fast)\b.{0,40}\b(?:deliver\w*|ship\w*|arrive)\b|"
+            r"\bwhen\s+(?:could|can|would|will)\s+i\s+(?:receive|get)\s+(?:it|the\s+chair|my\s+chair|one)\b|"
+            r"\bexpected\s+(?:receipt|arrival|delivery)\s+(?:date|time)\b|"
             r"\bafter\s+placing\b.{0,30}\border\b|"
             r"\bprojected\s+delivery\b|"
             r"\bshipping\b|\bdelivery\b|"
@@ -535,12 +540,16 @@ def detect_topic(text: str) -> Optional[str]:
     # Service coverage is also independent of shipping to that region.
     if _LEASE_QUESTION_RE.search(raw):
         return TOPIC_LEASE
-    if service_question:
+    from sales_owner_cases import asks_repair_service
+
+    if service_question or asks_repair_service(raw):
         return TOPIC_TECHNICAL_SERVICE
     # A location in a showroom question is not a shipping destination.
     if re.search(
         r"\b(?:showroom|local\s+dealer|nearby\s+dealer|nearest\s+dealer|"
         r"(?:locations?|stores?|shops?|dealers?|retailers?)\b.{0,20}\b(?:near|close\s+to|around)\s+(?:me|us|here|my\s+(?:area|city|zip))|"
+        r"(?:locations?|stores?|shops?|places?|somewhere|anywhere)\s+in\s+(?!person\b|stock\b)[^.?!]{2,60}?"
+        r"\b(?:try|test|demo|sit\s+in)|"
         r"dealers?\s+(?:in|near)|where\s+(?:(?:can|could)\s+i\s+|to\s+)?"
         r"(?:try|test|demo)|where\s+(?:can|could)\s+i\s+go\s+to\s+(?:demo|try|test))\b",
         raw,
@@ -610,7 +619,13 @@ def detect_topic(text: str) -> Optional[str]:
             continue
         if pattern.search(raw):
             return topic
-    return None
+    from sales_owner_cases import asks_warranty_terms_before_buying
+
+    if asks_warranty_terms_before_buying(raw):
+        return TOPIC_WARRANTY_TERMS
+    from sales_plain_questions import policy_topic
+
+    return policy_topic(raw)
 
 
 _MODEL_INDEPENDENT_LIMITS = frozenset(
@@ -633,7 +648,8 @@ def followup_topic(text: str, previous: Optional[str]) -> Optional[str]:
         TOPIC_WARRANTY_TERMS: r"\b(?:labor|parts|coverage)\b|\b(?:all|three|3)\s+years\b",
         TOPIC_LEASE: r"\bgive\s+(?:it|the chair)\s+back\b|\breturn\s+(?:it|the chair)\b.{0,40}\b(?:after|at the end)\b|\b(?:own|keep)\b.{0,40}\b(?:after|at the end)\b",
         TOPIC_REMOTE_SHIPPING: r"\b(?:freight|there|that\s+(?:location|address))\b.{0,40}\b(?:free|pay|quote|cost|included)\b|\b(?:free|pay|quote|cost)\b.{0,40}\b(?:there|freight)\b",
-        TOPIC_SHOWROOM: r"\b(?:open|closed|hours|sunday|saturday|appointment|visit|confirmed)\b|\b(?:there|floor)\b.{0,35}\b(?:try|today|available)\b|\bbe\s+there\b",
+        TOPIC_SHOWROOM: r"\b(?:open|closed|hours|sunday|saturday|appointment|visit|confirmed)\b|\b(?:there|floor)\b.{0,35}\b(?:try|today|available)\b|\bbe\s+there\b|"
+                        r"\bzip(?:\s*code)?\b|\bi(?:'m|\s+am|\s+live)\s+in\b|^\W*\d{5}\W*$",
     }
     pattern = patterns.get(previous)
     return previous if pattern and re.search(pattern, raw, re.I) else None
@@ -794,7 +810,7 @@ RESTOCK_ALERT_FACT = (
 )
 _RESTOCK_ALERT_RE = re.compile(
     r"rain\s*-?\s*checks?|wait\s*-?\s*list|"
-    r"\b(?:notify|alert|email|e-mail|text|message|let)\s+(?:me|us)\b.{0,60}"
+    r"\b(?:notify\s+(?:me|us)|(?:alert|email|e-mail|text|message)\s+(?:me|us)|let\s+(?:me|us)\s+know)\b.{0,60}"
     r"\b(?:available|availability|in\s+stock|back|restock\w*|comes?\s+in)\b|"
     r"\b(?:notif\w*|alerts?|emails?)\b.{0,30}\b(?:back\s+in\s+stock|restock\w*|availab\w*)\b|"
     r"\b(?:back[\s-]+in[\s-]+stock|restock)\s+(?:alerts?|notif\w*|emails?|list)\b",
@@ -862,7 +878,9 @@ def _financing_answer(domain: str) -> str:
 
 def local_dealer_requested(message: str) -> bool:
     """Recognize a local demo request without extracting or echoing a location."""
-    return bool(_LOCAL_DEALER_RE.search(message or ""))
+    from sales_plain_questions import store_question_is_local
+
+    return bool(_LOCAL_DEALER_RE.search(message or "")) or store_question_is_local(message)
 
 
 def _showroom_answer(domain: str, message: str = "") -> str:
@@ -960,6 +978,11 @@ def _limits_kind(message: str) -> str:
         return "medical"
     if asks_restock_alert(raw):
         return "restock_alert"
+    from sales_plain_questions import limits_kind
+
+    everyday = limits_kind(raw)
+    if everyday:
+        return everyday
     if re.search(
         r"gift\s*wrap|gift\s+receipt|gift\s+card|hide\s+(?:the\s+)?price", raw, re.I
     ):
@@ -1170,6 +1193,8 @@ def _limits_answer(domain: str, message: str = "") -> str:
         return (
             "The chairs on this storefront are sold as **home** massage chairs. "
             "I don't have a published commercial, salon, or wholesale program here.\n\n"
+            + ("I also can't confirm how the warranty applies to business use, so get that in writing before you buy.\n\n"
+               if re.search(r"\bwarrant", message or "", re.I) else "") +
             "A specialist can confirm — share your **email**."
         )
     if kind == "friend_model":
@@ -1201,7 +1226,9 @@ def _limits_answer(domain: str, message: str = "") -> str:
             "for a patio or outdoor space."
         )
     if kind == "benefit_payment":
-        return _benefit_payment_answer(domain, message)
+        lead = ("I don't have a published statement that Medicare or Medicaid pays for a massage chair, so please ask your plan.\n\n"
+                if re.search(r"\bmedic(?:are|aid)\b", message or "", re.I) else "")
+        return lead + _benefit_payment_answer(domain, message)
     if kind == "medical":
         return (
             "I **won't give medical advice**, and these chairs are **not listed as "

@@ -227,11 +227,11 @@ def height_from_shopper_answer(text: str) -> Optional[str]:
         return HEIGHTS[1]
     if re.fullmatch(r"tall", raw) or re.search(r"the\s+tall\s+(?:one|range)", raw):
         return HEIGHTS[2]
-    inches = _height_inches_from_answer(raw)
+    inches = height_inches_from_answer(raw)
     return height_bucket(inches)
 
 
-def _height_inches_from_answer(raw: str) -> Optional[int]:
+def height_inches_from_answer(raw: str) -> Optional[int]:
     from sales_constraints import height_measurements
 
     heights = height_measurements(raw)
@@ -240,6 +240,9 @@ def _height_inches_from_answer(raw: str) -> Optional[int]:
     spaced = re.search(r"\b([4-7])\s+([0-9]|1[01])\b", raw)
     if spaced:
         return int(spaced.group(1)) * 12 + int(spaced.group(2))
+    decimal = re.fullmatch(r"([4-6])\.(\d|1[01])", raw)
+    if decimal:
+        return int(decimal.group(1)) * 12 + int(decimal.group(2))
     if re.fullmatch(r"\d{2}", raw):
         value = int(raw)
         if 54 <= value <= 84:
@@ -500,8 +503,12 @@ def missing_required(prefs: dict[str, str]) -> list[str]:
 
 
 def missing_ask(prefs: dict[str, str]) -> list[str]:
-    """Questions we actually ask. Weight/space are defaulted, not quizzed."""
-    return [k for k in ASK_PREF_KEYS if not (prefs or {}).get(k)]
+    """Questions we actually ask. Weight/space are defaulted, not quizzed,
+    unless the shopper said weight matters without giving a number."""
+    missing = [k for k in ASK_PREF_KEYS if not (prefs or {}).get(k)]
+    if (prefs or {}).get("weight_unknown") == "ask" and not (prefs or {}).get("weight"):
+        missing.insert(1 if "height" in missing else 0, "weight")
+    return missing
 
 
 def missing_core(prefs: dict[str, str]) -> list[str]:
@@ -517,8 +524,9 @@ def enrich_implied_prefs(prefs: dict[str, str]) -> dict[str, str]:
         out["foot"] = "Important"
     # Two-question path: height + goal is enough to pick three chairs.
     if out.get("height") and out.get("goal"):
-        if not out.get("weight"):
-            out["weight"] = _CORE_DEFAULTS["weight"]
+        if not out.get("weight") and out.get("weight_unknown") != "ask":
+            # A heavier shopper who gave no number never gets the average-weight guess.
+            out["weight"] = WEIGHTS[3] if out.get("weight_unknown") else _CORE_DEFAULTS["weight"]
         if not out.get("space"):
             out["space"] = _CORE_DEFAULTS["space"]
     # Once height/weight/space/goal are known, skip intensity/foot questions.

@@ -237,11 +237,11 @@ def test_typo_never_silently_switches_to_cheaper_mechanism():
         assert 'which model' in reply.reply.lower()
 
 
-def test_three_models_clarify_instead_of_false_missing_catalog():
+def test_three_models_are_shown_side_by_side_instead_of_false_missing_catalog():
     reply = agent.respond('Compare Escape Duo, Pinnacle 5D and Vanguard')
-    assert 'more than two' in reply.reply
+    assert all(name in reply.reply for name in ('Escape Duo', 'Pinnacle 5D', 'Vanguard'))
+    assert 'Pick any two' in reply.reply
     assert 'not on' not in reply.reply
-    assert not reply.products
 
 
 @pytest.mark.parametrize('message', ['I need a human', 'My remote is not working', 'Where is my order?'])

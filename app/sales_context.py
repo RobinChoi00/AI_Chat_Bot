@@ -363,16 +363,34 @@ def _saved_capacity_reply(raw, data):
                       quick_replies=[QuickReply(label='Talk to a human', payload='human')])
 
 
+_PERSON_FIT_RE = re.compile(
+    r"\b(?:fits?|fitting|suit(?:s|able|ed)?|works?|good|right|ok(?:ay)?|comfortabl[ey]|accommodates?|use|"
+    r"too\s+(?:big|small|large|tall|short))\b", re.I,
+)
+# Questions that need more than a height answer, or a wider search than one chair.
+_OTHER_LIMIT_RE = re.compile(
+    r"\b(?:door(?:s|ways?)?|hall(?:way)?|stairs?|room|recommend|suggest|similar|other|another|else|instead|compare|vs|versus|"
+    r"(?:which|what)\s+(?:\w+\s+)?(?:chairs?|models?|one))\b", re.I,
+)
+
+
 def _personal_height_fit_reply(raw, data):
     from sales_agent import SalesReply, QuickReply, _focus_product_from_prefs, _guess_model_from_text
     personal_question = re.search(
         r'\b(?:fits?|suit(?:s)?|work(?:s)?\s+for)\s+(?:me|my\s+(?:body|height))\b|'
         r'\b(?:am\s+i|i\s+am|i.m)\s+too\s+(?:tall|short)\b', raw, re.I,
     )
+    # "Will the Hamilton fit my wife, she is 4'10"?": the height is for that chair, not a new search.
+    stated_for_chair = bool(
+        _PERSON_FIT_RE.search(raw) and not _OTHER_LIMIT_RE.search(raw)
+        and extract_constraints(raw).get('height_in') and _guess_model_from_text(raw) is not None
+    )
     measurement_caution = re.search(r"\b(?:don't|do\s+not)\s+guess\b", raw, re.I) and re.search(r'\b(?:height|fit|measurements?|dimensions?)\b', raw, re.I)
-    if not personal_question and not measurement_caution:
+    if not personal_question and not measurement_caution and not stated_for_chair:
         return None
-    if _unrecognized_fit_subject(raw):
+    # "Will the Revive 4D be a good fit": the words before "fit" are not all a model name.
+    subject_text = re.sub(r"\s+be\s+(?:a\s+)?(?:good|right|proper|comfortable)\s+fit\b", ' fit', raw, flags=re.I)
+    if _unrecognized_fit_subject(subject_text):
         return SalesReply(reply='Which exact model should I check? I cannot establish fit for an unrecognized model or variant.', intent='specs',
                           tools_used=['conversation.product_context'], quick_replies=[QuickReply(label='Talk to a human', payload='human')])
     named = _guess_model_from_text(raw)
@@ -380,7 +398,8 @@ def _personal_height_fit_reply(raw, data):
     product = named or _focus_product_from_prefs(data) or (pair[0] if pair and data.get('last_rateable_intent') == 'compare' else None)
     if product is None:
         return None
-    from sales_height import STANDARD_RANGE, XL_RANGE, height_guidance, is_xl_line
+    from sales_height import (STANDARD_RANGE, XL_RANGE, height_guidance, is_xl_line, outside_published_range,
+                              saved_heights)
 
     rec = data.get('recommend_prefs') or {}
     stated = extract_constraints(raw).get('height_in')
@@ -388,17 +407,30 @@ def _personal_height_fit_reply(raw, data):
                          if key in {'height_in', 'user_heights_in'}}} if stated else rec
     height = float(updated.get('height_in') or 0)
     products = list(pair) if pair and named is None and data.get('last_rateable_intent') == 'compare' else [product]
+    heights = [height]
+    weights = []
+    if stated_for_chair and not personal_question:
+        # Every person named in the question, not only the tallest.
+        said = extract_constraints(raw)
+        heights = list(saved_heights(said).values())
+        weights = [float(said['weight_lb'])] if said.get('weight_lb') else []
     if height:
-        reply = ' '.join(height_guidance(height, item) for item in products)
+        reply = ' '.join(height_guidance(value, item) for item in products for value in heights)
+        if weights:
+            from sales_followups import _capacity_lines
+            reply = '\n'.join([reply, *_capacity_lines(product, {}, weights)]) + '\n\n'
     else:
         lines = ', '.join(f"**{item.display_name}** is {'an XL-line' if is_xl_line(item) else 'a standard-line'} chair" for item in products)
         reply = (f"Our standard chairs are designed for users {STANDARD_RANGE} and our XL line for {XL_RANGE}; {lines}. "
                  "Tell me the user's height and I'll check it against those ranges.")
     reply += " These are line-level design ranges, not a custom fitting; the showroom is the best place to check the feel."
     return SalesReply(
-        reply=reply, intent='specs', tools_used=['catalog.height_fit'],
+        reply=reply, intent='specs',
+        tools_used=['catalog.height_fit',
+                    *(['catalog.height_outside_range'] if height and outside_published_range(heights) else [])],
         quick_replies=[QuickReply(label='Talk to a human', payload='human')],
-        prefs_patch={'recommend_prefs': updated} if stated else {},
+        prefs_patch={**({'recommend_prefs': updated} if stated else {}),
+                     **({'pending_primary': named.display_name} if named is not None and stated_for_chair else {})},
     )
 
 

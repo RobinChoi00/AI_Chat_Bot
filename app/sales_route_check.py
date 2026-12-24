@@ -151,6 +151,22 @@ def record_route_check(*, session_id: str, user_message_id: Optional[int], messa
         logger.warning("sales route check not recorded: %s", type(exc).__name__)
 
 
+def schedule_route_check(background_tasks: Any, *, reply: Any, message: str, session_id: str,
+                         user_message_id: Optional[int], recent_turns: Any) -> None:
+    """Queue the shadow check for a turn; every chat channel calls this one hook."""
+    if not should_check(reply, message):
+        return
+    previous = next((turn.get("content", "") for turn in reversed(recent_turns or [])
+                     if isinstance(turn, dict) and turn.get("role") == "assistant"), "")
+    task = dict(session_id=session_id, user_message_id=user_message_id, message=message,
+                routed_intent=reply.intent, handoff=reply.handoff, previous_reply=str(previous))
+    if background_tasks is None:
+        # Already running after the response (Tidio ticket events).
+        record_route_check(**task)
+    else:
+        background_tasks.add_task(record_route_check, **task)
+
+
 def summarize(*, days: int = 14, limit: int = 50) -> dict[str, Any]:
     """Agreement counts plus the latest confident disagreements, with the
     customer message while sales_messages still holds it."""

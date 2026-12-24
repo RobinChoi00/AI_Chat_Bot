@@ -24,7 +24,7 @@ import hashlib
 from dataclasses import dataclass, field
 from typing import Optional
 
-from sales_constraints import extract_constraints, product_constraint_issues, constraint_verification_notes, doorway_width_from_text
+from sales_constraints import extract_constraints, mentions_heavy_user, product_constraint_issues, constraint_verification_notes, doorway_width_from_text
 
 from sales_catalog import (
     ProductMatch,
@@ -62,6 +62,7 @@ from sales_cases import (
     cases_available,
     enrich_implied_prefs,
     height_from_shopper_answer,
+    height_inches_from_answer,
     lookup_case,
     merge_prefs_from_hints,
     missing_ask,
@@ -84,11 +85,13 @@ from sales_cta import (
     showroom_window_label,
 )
 from sales_shopify_stock import LiveStockSnapshot, fetch_live_stock, fetch_stock_many, stock_badge
-from sales_height import feet, height_guidance, height_note, is_xl_line, needs_xl_line, saved_heights
+from sales_height import (feet, height_guidance, height_note, is_xl_line, needs_xl_line, outside_published_range,
+                          saved_heights)
 from sales_spec_index import (
     doorway_inches_for_model,
     doorway_ok,
     lookup_fit_spec,
+    spec_details_for_model,
     wall_ok,
     weight_ok,
 )
@@ -564,9 +567,10 @@ def _model_confirm_needed(
     } and not looks_like_color_question(message or ""):
         return None
     if intent_label == INTENT_PREPURCHASE_POLICY:
+        from sales_owner_cases import asks_warranty_terms_before_buying
         from sales_policy import is_model_independent_question
 
-        if is_model_independent_question(message or ""):
+        if is_model_independent_question(message or "") or asks_warranty_terms_before_buying(message or ""):
             return None
     match = _guess_model_match(message or "")
     if match is None or match.confidence != "low":
@@ -924,7 +928,7 @@ def _condition_feature_reply(message: str, prefs: Optional[dict]) -> Optional[Sa
 _SAME_COMPANY_RE = re.compile(
     r"\bsame\s+(?:company|business|store|owner|people)\b|"
     r"\b(?:affiliated|associated|connected|related)\s+(?:with|to)\b|\bpart\s+of\s+(?:the\s+same|your)\b|"
-    r"\b(?:legit(?:imate)?|official|real)\s+(?:site|store|website|seller)\b",
+    r"\b(?:legit(?:imate)?|official|real)\s+(?:site|store|website|seller)\b|\blegit(?:imate)?\b|\ba?\s*scam\b",
     re.I,
 )
 _SITE_RE = re.compile(r"\b(?:https?://)?(?:www\.)?([a-z0-9-]+\.(?:com|net|org|shop|store|us|co))\b", re.I)
@@ -944,6 +948,9 @@ _CALL_WHO_RE = re.compile(
 )
 
 
+_TALK_WHO_RE = re.compile(r"\bwho\s+(?:do|can|should|would|could)\s+i\s+(?:talk|speak)\s+(?:to|with)\b", re.I)
+
+
 _CONTACT_UNREACHABLE_RE = re.compile(
     r"\b(?:phones?|phone\s+(?:lines?|numbers?|system)|(?:your|the)\s+(?:lines?|number)|hotline)\b"
     r"[^.?!]{0,20}?\b(?:(?:is|are)\s+not\s+working|is\s*n'?t\s+working|are\s*n'?t\s+working|not\s+working|"
@@ -961,6 +968,17 @@ def _company_contact_reply(message: str, *, domain: str) -> Optional[SalesReply]
 
     raw = message or ""
     human = [QuickReply(label="Talk to a human", payload="human")]
+    if (_CALL_WHO_RE.search(raw) or _TALK_WHO_RE.search(raw)) and classify(raw).label in {
+        "warranty_redirect", "parts_technician",
+    }:
+        # They asked who to reach about a faulty chair: give the contact, then offer to submit it.
+        team = support_contact("warranty", domain)
+        offer = _warranty_submit_offer_reply(classify(raw).label, prior=(
+            f"For a problem with a chair you own, reach our **Warranty team** at **{team['phone']}** "
+            f"({team['hours']}) or **{team.get('email', '')}**. Have your model and proof of purchase ready."
+        ))
+        offer.tools_used = ["support.warranty_contact", "warranty.submit_offer"]
+        return offer
     site = _SITE_RE.search(raw)
     if site and _SAME_COMPANY_RE.search(raw):
         host = normalize_storefront_domain(site.group(1))
@@ -980,7 +998,10 @@ def _company_contact_reply(message: str, *, domain: str) -> Optional[SalesReply]
         _CONTACT_UNREACHABLE_RE.search(raw)
         and not _WARRANTY_FAULT_WORDS_RE.search(_CONTACT_UNREACHABLE_RE.sub(" ", raw))
     )
-    call_who = bool(_CALL_WHO_RE.search(raw) and not _WARRANTY_FAULT_WORDS_RE.search(raw))
+    from sales_owner_cases import asks_customer_service_contact
+
+    call_who = bool((_CALL_WHO_RE.search(raw) or asks_customer_service_contact(raw))
+                    and not _WARRANTY_FAULT_WORDS_RE.search(raw))
     if unreachable or call_who or _CONTACT_INFO_RE.search(raw):
         sales = support_contact("sales", domain)
         warranty = support_contact("warranty", domain)
@@ -1035,6 +1056,10 @@ def _cart_color_report_reply(message: str, prefs: Optional[dict]) -> Optional[Sa
 
 def _named_compare_pair(message: str) -> bool:
     """True when the shopper named two chairs, even without the word compare."""
+    from sales_model_questions import has_compare_cue, mentioned_models
+
+    if len((message or "").split()) > 9 and not has_compare_cue(message) and len(mentioned_models(message)) < 2:
+        return False  # "I like the Yoga Flex and would like a plan under $112 a month" names one chair.
     pair = split_compare_terms(_normalize_orion_model_name(message))
     if not pair:
         return False
@@ -1052,7 +1077,7 @@ def _named_compare_pair(message: str) -> bool:
 
 def _discount_facts_reply(message: str, prefs: Optional[dict], *, domain: str) -> SalesReply:
     """Published facts only — never a % — then a specialist can negotiate."""
-    from sales_published_answers import asks_for_coupon_code, coupon_lines
+    from sales_published_answers import asks_for_coupon_code, asks_for_sale_items, coupon_lines, sale_section_line
 
     product = _guess_model_from_text(message or "")
     if product is None:
@@ -1063,12 +1088,15 @@ def _discount_facts_reply(message: str, prefs: Optional[dict], *, domain: str) -
     seen = seen_price_mention(message or "")
     costco = mentions_costco(message or "")
     coupon = not (costco or price_match or seen) and asks_for_coupon_code(message or "")
+    sale_items = not (costco or price_match or seen or coupon) and asks_for_sale_items(message or "")
     if costco:
         lines = [COSTCO_PRICE_FACT]
     elif price_match or seen:
         lines = ["I can't approve a **price match** or change a price in chat. A sales specialist reviews those requests."]
     elif coupon:
-        lines = coupon_lines(domain)
+        lines = coupon_lines(domain, message or "")
+    elif sale_items:
+        lines = [sale_section_line(domain), "Which chairs are marked down can change, so I won't list them from memory."]
     else:
         lines = ["I can't quote a **discount, coupon, or sale price** here — a specialist has to do that."]
     if product is not None:
@@ -1107,6 +1135,7 @@ def _discount_facts_reply(message: str, prefs: Optional[dict], *, domain: str) -
             "human.complete",
             "policy.costco_price" if costco else "policy.price_match" if price_match or seen else "policy.discount_facts",
             *(["policy.coupon_code"] if coupon else []),
+            *(["policy.sale_sections"] if sale_items else []),
         ],
         products=[product.as_public_dict()] if product is not None else [],
         flow_stage="menu",
@@ -2189,7 +2218,8 @@ def _clarify_recommend(missing: str, prefs: dict[str, str]) -> SalesReply:
         "doorway_fit",
     } else "ask_height"
     if missing == "height":
-        limits = stated_limits_label(prefs)
+        weight = f"{float(prefs['weight_lb']):g} lb user" if prefs.get("weight_lb") else ""
+        limits = ", ".join(bit for bit in (weight, stated_limits_label(prefs)) if bit)
         noted = f"Noted: **{limits}**. I'll only show chairs that meet these.\n\n" if limits else ""
         return SalesReply(
             reply=(
@@ -2204,10 +2234,13 @@ def _clarify_recommend(missing: str, prefs: dict[str, str]) -> SalesReply:
             flow_stage=stage,
         )
     if missing == "weight":
+        if prefs.get("weight_unknown"):
+            patch["recommend_prefs"] = {**prefs, "weight_unknown": "asked"}
         return SalesReply(
-            reply="Thanks. Roughly what **weight range**?",
+            reply="Thanks. Roughly what **weight range**? Tap one, or type it (like *320 lb*).",
             intent=INTENT_RECOMMEND,
-            quick_replies=[*_WEIGHT_REPLIES, QuickReply(label="Talk to a human", payload="human")],
+            # Tidio shows five buttons; drop the lightest range so 301+ lb is always offered.
+            quick_replies=[*_WEIGHT_REPLIES[1:], QuickReply(label="Talk to a human", payload="human")],
             tools_used=["cases.clarify"],
             prefs_patch=patch,
             flow_stage=stage,
@@ -3325,12 +3358,28 @@ def _recommend_reply(
         if answered_height:
             merged["height"] = answered_height
             height_just_set = True
+            typed_inches = height_inches_from_answer(message or "")
+            if typed_inches and not merged.get("height_in"):
+                # "4.11" or "4 11" keeps the exact height, so an out-of-range fit is still flagged.
+                merged["height_in"] = str(typed_inches)
         else:
             # A bare "225" at the height step is a body weight, not a height.
             bare = re.fullmatch(r"\s*(\d{2,3})\s*[.!]?\s*", message or "")
             if bare and 80 <= int(bare.group(1)) <= 500:
                 bare_weight = int(bare.group(1))
                 merged = merge_prefs_from_hints(merged, weight_lb=bare_weight)
+                merged["weight_lb"] = str(bare_weight)
+    if merged.get("weight"):
+        merged.pop("weight_unknown", None)
+    elif merged.get("weight_unknown") == "asked":
+        # A bare "350" answers the weight question; anything else keeps the cautious default.
+        bare = re.fullmatch(r"\s*(?:about|around|over|like)?\s*(\d{2,3})\s*\+?\s*[.!]?\s*", message or "", re.I)
+        if bare and 80 <= int(bare.group(1)) <= 700:
+            merged = merge_prefs_from_hints(merged, weight_lb=int(bare.group(1)))
+            merged["weight_lb"] = bare.group(1)
+            merged.pop("weight_unknown", None)
+    elif not merged.get("weight_unknown") and mentions_heavy_user(message or ""):
+        merged["weight_unknown"] = "ask"
     if (
         awaiting
         and merged.get("height")
@@ -3376,7 +3425,8 @@ def _recommend_reply(
     if missing:
         clarify = _clarify_recommend(missing[0], merged)
         if bare_weight and missing[0] == "height":
-            clarify.reply = f"Got it — I've noted **{bare_weight} lb** as the user weight. " + clarify.reply
+            clarify.reply = (f"Got it — I've noted **{bare_weight} lb** as the user weight. "
+                             + re.sub(r"^Noted: .*?\n\n", "", clarify.reply, flags=re.S))
         elif missing[0] != "height" and len(saved_heights(merged)) > 1 and clarify.intent == INTENT_RECOMMEND:
             note = (height_note(merged) or "").removeprefix("Height: ")
             weight = merged.get("weight_lb")
@@ -3534,10 +3584,16 @@ def _compare_missing_reply(
     other_query: str,
     domain: str,
 ) -> SalesReply:
+    if found is not None and not (missing_query or "").strip():
+        missing_line = f"I have **{found.display_name}**. Which chair should I compare it with? A short name is fine."
+    elif found is not None:
+        missing_line = (f"I have **{found.display_name}**. {_spoken_term(missing_query) or 'The other name'} is not on "
+                        "the current store catalog — it may be an older or warranty-only "
+                        "name.\n\nType another model we sell now, or tap **See all models**.")
     if found is None:
         return SalesReply(
             reply=(
-                f"**{missing_query}** is not on the current store catalog — "
+                f"{_spoken_term(missing_query) or 'That name'} is not on the current store catalog — "
                 "it may be an older or warranty-only name. "
                 "Which two chairs we sell now should I compare?"
             ),
@@ -3557,11 +3613,7 @@ def _compare_missing_reply(
     patch[f"pending_compare_{found_slot}_query"] = found.display_name
     patch[f"pending_compare_{other_slot}_query"] = other_query
     return SalesReply(
-        reply=(
-            f"I have **{found.display_name}**. **{missing_query}** is not on "
-            "the current store catalog — it may be an older or warranty-only "
-            "name.\n\nType another model we sell now, or tap **See all models**."
-        ),
+        reply=missing_line,
         intent=INTENT_COMPARE,
         quick_replies=[
             QuickReply(label="See all models", payload="list"),
@@ -3636,6 +3688,12 @@ def _finish_compare_pair(
 ) -> SalesReply:
     if left is not None and right is not None:
         if left.handle == right.handle:
+            # "4000T vs 4000XT": one letter apart is a different model, not the same chair.
+            numbered = [q for q in (left_q, right_q) if re.search(r"\d{3}", q)
+                        and re.sub(r"\W", "", q).lower()[-5:] not in re.sub(r"\W", "", left.display_name).lower()]
+            if len(numbered) == 1:
+                return _compare_missing_reply(found=left, missing_query=numbered[0], found_slot="left",
+                                              other_query=numbered[0], domain=domain)
             return SalesReply(
                 reply=(
                     f"Those both resolve to **{left.display_name}**. "
@@ -3659,11 +3717,16 @@ def _finish_compare_pair(
             )
         return _compare_resolved_reply(left, right, domain=domain)
     if left is None and right is None:
+        spoken = [_spoken_term(left_q), _spoken_term(right_q)]
+        both = " or ".join(spoken) if all(spoken) else "those names"
         return SalesReply(
             reply=(
-                f"I couldn't match **{left_q}** or **{right_q}** to the current "
+                f"I couldn't match {both} to the current "
                 "store catalog. Short names are fine — they just have to be "
                 "chairs we sell now."
+                if all(spoken) else
+                "I couldn't tell which two chairs to compare. Name two current models, "
+                "like *Pro Quest 3D vs Aspire*, or ask me about one feature at a time."
             ),
             intent=INTENT_COMPARE,
             quick_replies=[
@@ -4224,11 +4287,18 @@ def _intensity_reply(message: str, prefs: Optional[dict] = None) -> SalesReply:
             message or "", re.I,
         )
         adjustable = re.search(r"\b(?:adjust(?:able|ment)?|change|levels?|settings?|control)\b", message or "", re.I)
+        listed = [f"**{value}** {label.lower()}" for label, value in spec_details_for_model(product.display_name)
+                  if label in {"Massage intensity levels", "Air pressure intensity levels"} and value.strip()]
         if per_zone:
             body = (
                 f"Not verified: the published specs for **{product.display_name}** do not say whether you can set a different "
                 "strength for one area (like the calves) than another (like the back). I won't assume per-zone or independent "
                 "intensity control. A specialist can confirm the remote's settings, or you can try it in the showroom."
+            )
+        elif listed:
+            body = (
+                f"The published specs for **{product.display_name}** list {' and '.join(listed)}. "
+                "They don't rate how strong each level feels, so the showroom is the best way to judge firmness."
             )
         elif adjustable:
             body = (
@@ -5536,11 +5606,25 @@ def _published_data_reply(message: str, data: dict, product) -> Optional[SalesRe
     follow_up = bool(asked and asked == data.get('last_shopper_question') and named is not None
                      and len(message.split()) <= 6)
     if asks_for_manual(message) or follow_up:
+        about = f"{message} {asked if follow_up else ''}"
+        chair = named or (product if re.search(r"\bthis\s+(?:chair|model|one)\b", message, re.I) else None)
+        if chair is None:
+            from sales_model_questions import mentioned_models
+
+            chair = next((m.product for m in mentioned_models(message) if m.product is not None), None)
+        named = chair
         if named is None:
             return SalesReply(reply=manual_answer(), intent=INTENT_SPECS, tools_used=['support.manual_library'],
                               prefs_patch={'awaiting_manual_model': message.strip()[:500]},
                               quick_replies=[QuickReply(label='Talk to a human', payload='human')])
-        return SalesReply(reply=manual_answer(named.display_name, named.vendor or ''),
+        video = ""
+        if re.search(r"\b(?:install\w*|assembl\w*|set\s*-?\s*up|setup|put\w*\s+(?:it\s+|the\s+.{0,20})?together)\b", about, re.I):
+            from install_videos import lookup_install_video
+
+            guide = lookup_install_video(named.display_name)
+            if guide.get("match") == "model" and "youtu" in str(guide.get("url")):
+                video = f"Here is the installation video for **{named.display_name}**: {guide['url']}\n\n"
+        return SalesReply(reply=video + manual_answer(named.display_name, named.vendor or ''),
                           intent=INTENT_SPECS, tools_used=['support.manual_library'],
                           prefs_patch={'awaiting_manual_model': '', 'pending_primary': named.handle},
                           quick_replies=[QuickReply(label='Talk to a human', payload='human')])
@@ -5559,6 +5643,140 @@ def _published_data_reply(message: str, data: dict, product) -> Optional[SalesRe
                               quick_replies=[QuickReply(label='Recommend a chair', payload='recommend'),
                                              QuickReply(label='See all models', payload='list')])
     return None
+
+
+def _spoken_term(query: str) -> str:
+    """A name worth repeating back; a whole sentence is not one."""
+    text = (query or "").strip()
+    return f"**{text}**" if text and len(text.split()) <= 5 and not re.search(
+        r"\b(?:i|i'm|im|is|are|you|this|that|it|my|which|what|better|difference)\b", text, re.I) else ""
+
+
+def _named_chairs_compare_reply(message: str, data: dict, *, domain: str) -> Optional[SalesReply]:
+    """Compare the chairs a whole sentence names, when splitting it on "and" or "vs" can't find them."""
+    from sales_model_questions import compares_with_current, has_compare_cue, heights_for, mentioned_models, side_by_side
+
+    if re.search(r"\bheight\s+(?:compatib\w*|min|max|limit|range|requirement)", message, re.I):
+        tall = [m.product for m in mentioned_models(message) if m.product is not None]
+        # The second name may be a chair no longer sold; the first still gets its height range.
+        missing = ("\n\nI couldn't match the other name to a chair we sell now. Check its exact name and I'll look again."
+                   if len(tall) == 1 and re.search(r"\band\s+(?:also\s+)?(?:the\s+)?(?:osaki|titan)\b", message, re.I) else "")
+        return SalesReply(reply=heights_for(tall) + missing, intent=INTENT_SPECS, tools_used=["catalog.height_fit"],
+                          quick_replies=[QuickReply(label="Talk to a human", payload="human")],
+                          products=[p.as_public_dict() for p in tall[:3]]) if len(tall) >= 2 or missing else None
+    from sales_context import _pair_from_prefs
+
+    if _pair_from_prefs(data) is not None and re.search(r"\b(?:replac\w*|swap|switch|keep)\b", message, re.I):
+        return None  # Changing one side of the comparison on the table has its own reader.
+    if not has_compare_cue(message):
+        listed = [m.product for m in mentioned_models(message) if m.product is not None]
+        if len(listed) >= 2 and re.search(r"\bdon't\s+see\b|\bavailable\b", message.replace("’", "'"), re.I):
+            rows = "\n".join(f"- **{p.display_name}** — {_fmt_price(p.price_usd)}: {product_page_url(domain, p.handle)}" for p in listed[:4])
+            return SalesReply(reply=f"These are in the current catalog:\n{rows}\n\nEach product page and checkout show final availability.",
+                              intent=INTENT_STOCK, tools_used=["catalog.resolve_product"], products=[p.as_public_dict() for p in listed[:3]],
+                              quick_replies=[QuickReply(label="Recommend a chair", payload="recommend"), QuickReply(label="Talk to a human", payload="human")])
+        return None
+    pair = split_compare_terms(message)
+    named = mentioned_models(message)
+    known = [m.product for m in named if m.product is not None]
+    if len(named) <= 2 and pair is not None:
+        left, right = (lookup_shop_models(term).unique for term in pair)
+        if left is not None and right is not None and left.handle != right.handle:
+            return None
+    if not named:
+        return None
+    if len(named) >= 3 and known:
+        shown = [p for m in named for p in m.products][:5]
+        return SalesReply(reply=side_by_side(shown), intent=INTENT_COMPARE, tools_used=["catalog.compare"],
+                          quick_replies=[QuickReply(label="Recommend a chair", payload="recommend"),
+                                         QuickReply(label="Talk to a human", payload="human")],
+                          products=[p.as_public_dict() for p in shown], prefs_patch=_clear_compare_state(), flow_stage="compare")
+    if len(known) == 2:
+        reply = _compare_resolved_reply(known[0], known[1], domain=domain)
+        if re.search(r"\bnewer\b|\bnewest\b", message, re.I):
+            reply.reply = "The store doesn't publish release dates, so I can't say which one is newer. Here is how they compare:\n\n" + reply.reply
+        return reply
+    if len(named) == 2 and len(known) == 1:
+        unclear_at = 0 if named[0].product is None else 1
+        slot, other = ("left", "right") if unclear_at == 0 else ("right", "left")
+        return _ask_compare_which(
+            slot, named[unclear_at].phrase, list(named[unclear_at].products),
+            prefs=data, left_q=named[0].phrase, right_q=named[1].phrase, **{f"{other}_handle": known[0].handle})
+    if len(named) == 1 and known and pair is not None and not compares_with_current(message):
+        sides = [mentioned_models(term) for term in pair]
+        if all(len(side) == 1 and side[0].product is not None and side[0].product.handle == known[0].handle for side in sides):
+            return SalesReply(
+                reply=(f"Both of those names point to one chair in the current catalog: **{known[0].display_name}** "
+                       f"({_fmt_price(known[0].price_usd)}). A different version may be an older model or another store's listing.\n\n"
+                       "Name another chair and I'll compare it with this one."),
+                intent=INTENT_COMPARE, tools_used=["catalog.compare"], products=[known[0].as_public_dict()],
+                quick_replies=[QuickReply(label="See all models", payload="list"), QuickReply(label="Talk to a human", payload="human")],
+                prefs_patch={**_clear_compare_state(), "awaiting_compare_pick": "right", "pending_compare_left": known[0].handle,
+                             "pending_compare_left_query": known[0].display_name}, flow_stage="compare")
+        if re.search(r"\bsame\s+chair\b", message, re.I) and re.search(r"\bosaki\s+platinum\b", message, re.I):
+            return SalesReply(
+                reply=(f"No. **{known[0].display_name}** is one chair ({_fmt_price(known[0].price_usd)}), and **Osaki Platinum** is a brand line "
+                       "with several chairs. Tell me which Osaki Platinum model you mean and I'll compare the two."),
+                intent=INTENT_COMPARE, tools_used=["catalog.compare"], products=[known[0].as_public_dict()],
+                quick_replies=[QuickReply(label="See all models", payload="list"), QuickReply(label="Talk to a human", payload="human")],
+                prefs_patch={**_clear_compare_state(), "awaiting_compare_pick": "right", "pending_compare_left": known[0].handle,
+                             "pending_compare_left_query": known[0].display_name}, flow_stage="compare")
+    if len(named) == 1 and compares_with_current(message):
+        current = _focus_product_from_prefs(data)
+        if len(named[0].products) > 1:
+            return _ask_compare_which(
+                "right", named[0].phrase, list(named[0].products), prefs=data, right_q=named[0].phrase,
+                left_q=current.display_name if current else "", left_handle=current.handle if current else "")
+        if current is not None and current.handle != known[0].handle:
+            return _compare_resolved_reply(current, known[0], domain=domain)
+        return SalesReply(
+            reply=f"I have **{known[0].display_name}**. Which chair should I compare it with? A short name is fine.",
+            intent=INTENT_COMPARE, tools_used=["catalog.compare"], products=[known[0].as_public_dict()],
+            quick_replies=[QuickReply(label="See all models", payload="list"), QuickReply(label="Talk to a human", payload="human")],
+            prefs_patch={**_clear_compare_state(), "awaiting_compare_pick": "left", "pending_compare_right": known[0].handle,
+                         "pending_compare_right_query": known[0].display_name}, flow_stage="compare")
+    return None
+
+
+def _catalog_question_reply(message: str, data: dict, product: Optional[ProductSpecs], *, domain: str) -> Optional[SalesReply]:
+    """Comparisons, "which models have …" lists, similar chairs and brand questions, from the catalog."""
+    from sales_followups import capacity_list_reply, narrow_catalog_reply
+    from sales_model_questions import brand_difference_answer, catalog_list_answer, price_drivers_answer, similar_models
+
+    compared = _named_chairs_compare_reply(message, data, domain=domain)
+    if compared is not None:
+        return compared
+    if re.fullmatch(r"\W*(?:the\s+)?(?:osaki\s+)?high\s+point(?:\s+4d)?\W*", message, re.I):
+        return _specs_reply("Highpointe", domain=domain, prefs=data)  # Written as two words, it wasn't read as a chair name.
+    buttons = [QuickReply(label="Recommend a chair", payload="recommend"), QuickReply(label="Talk to a human", payload="human")]
+    general = brand_difference_answer(message) or price_drivers_answer(message)
+    if general:
+        return SalesReply(reply=general, intent=INTENT_COMPARE, tools_used=["catalog.brand_overview"], quick_replies=buttons)
+    if product is not None:
+        close = similar_models(message, product)
+        if close:
+            rows = "\n".join(f"- **{p.display_name}** — {_fmt_price(p.price_usd)}" for p in close)
+            kind = " / ".join(x for x in (product.massage_mechanism, product.track_type) if x)
+            return SalesReply(
+                reply=(f"The closest current chairs to **{product.display_name}** ({_fmt_price(product.price_usd)}) with the same "
+                       f"{kind} specs:\n{rows}\n\nWant me to compare one of these with it? Just type the name."),
+                intent=INTENT_COMPARE, tools_used=["catalog.similar_models"], quick_replies=buttons,
+                products=[p.as_public_dict() for p in close], prefs_patch={"pending_primary": product.display_name})
+    if _in_recommend_wait(data) and not re.search(r"\b(?:which|what)\b|\bany\b[^.?!]{0,20}\bchairs?\b", message, re.I) and not (
+            data.get("catalog_list_question") and re.search(r"\b(?:these|those)\s+(?:models|chairs)\b", message, re.I)):
+        return None
+    from sales_context import _pair_from_prefs
+
+    if _pair_from_prefs(data) is not None and not re.search(r"\b(?:any|other|all|what)\b[^.?!]{0,25}\b(?:chairs?|models?)\b", message, re.I):
+        return None  # Two chairs are on the table; "which one fits my door" is about them.
+    if capacity_list_reply(message, data) is not None or narrow_catalog_reply(message, data) is not None:
+        return None
+    listed = catalog_list_answer(message, str(data.get("catalog_list_question") or ""))
+    if listed is None:
+        return None
+    text, shown = listed
+    return SalesReply(reply=text, intent=INTENT_SPECS, tools_used=["catalog.feature_list"], quick_replies=buttons,
+                      products=[p.as_public_dict() for p in shown], prefs_patch={"catalog_list_question": message.strip()[:300]})
 
 
 def _answer_specific_shopper_request(message: str, prefs: Optional[dict], *, domain: str) -> Optional[SalesReply]:
@@ -5592,6 +5810,22 @@ def _answer_specific_shopper_request(message: str, prefs: Optional[dict], *, dom
     published = _published_data_reply(message, data, product)
     if published is not None:
         return published
+    if intent.label not in HANDOFF_INTENTS:
+        from sales_plain_questions import asks_help_choosing, plain_answer, wants_to_buy_this
+
+        plain = plain_answer(message, product)
+        if plain is not None:
+            tool, text = plain
+            return SalesReply(reply=text, intent=INTENT_SPECS if tool.startswith("catalog.") else INTENT_PREPURCHASE_POLICY,
+                              tools_used=[tool], prefs_patch={"pending_primary": product.display_name} if product is not None else {},
+                              quick_replies=[QuickReply(label="Recommend a chair", payload="recommend"),
+                                             QuickReply(label="Talk to a human", payload="human")])
+        if product is not None and wants_to_buy_this(message):
+            url = product_page_url(domain, product.handle)
+            if url:
+                return _open_product_reply(url, {**data, "pending_primary": product.display_name})
+        if asks_help_choosing(message) and not _in_recommend_wait(data):
+            return _payload_reply("recommend", message, domain=domain, prefs=data)
 
     topic = detect_policy_topic(message)
     if topic == TOPIC_LEASE or (topic == TOPIC_TECHNICAL_SERVICE and intent.label != INTENT_WARRANTY_REDIRECT) or (topic == TOPIC_SHOWROOM and local_dealer_requested(message)):
@@ -5618,12 +5852,20 @@ def _answer_specific_shopper_request(message: str, prefs: Optional[dict], *, dom
         return SalesReply(reply=text, intent=INTENT_RECOMMEND, tools_used=['catalog.capacity_alternative'],
                           quick_replies=[QuickReply(label='Talk to a human', payload='human')])
 
+    catalog = _catalog_question_reply(message, data, product, domain=domain)
+    if catalog is not None:
+        return catalog
+
     if product is not None and not _named_compare_pair(message):
-        answer = verified_model_answer(product, message)
+        from sales_model_questions import published_detail_answer
+
+        verified = verified_model_answer(product, message)
+        answer = verified or published_detail_answer(message, product)
         if answer:
             return SalesReply(reply=answer, intent=INTENT_SPECS,
                               tools_used=['catalog.resolve_product', 'catalog.verified_model_specs'],
-                              prefs_patch={'pending_primary': product.handle},
+                              prefs_patch={'pending_primary': product.display_name},
+                              products=[] if verified else [product.as_public_dict()],
                               quick_replies=[QuickReply(label='Talk to a human', payload='human')])
     return None
 
@@ -5747,10 +5989,13 @@ def _respond_turn(
             answer = _specs_reply(f"{pending_attr} {named_for_attr.display_name}", domain=domain, prefs=prefs)
             answer.prefs_patch = {**(answer.prefs_patch or {}), "pending_attribute_question": ""}
             answer.tools_used = [*(answer.tools_used or []), "context.pending_answer"]
-            asked_height = extract_constraints(pending_attr).get("height_in")
-            if asked_height and re.search(r"\b(?:fit|tall|height|short)\b", pending_attr, re.I):
-                # Answer the height the customer asked about before the model was named.
-                answer.reply = height_guidance(float(asked_height), named_for_attr) + "\n\n" + answer.reply
+            asked_heights = saved_heights(extract_constraints(pending_attr))
+            if asked_heights and re.search(r"\b(?:fit|tall|height|short|work|use|good)\b", pending_attr, re.I):
+                # Answer every height the customer asked about before the model was named.
+                answer.reply = " ".join(height_guidance(value, named_for_attr)
+                                        for value in asked_heights.values()) + "\n\n" + answer.reply
+                if outside_published_range(asked_heights.values()):
+                    answer.tools_used.append("catalog.height_outside_range")
             return _remember_question(_finalize_flow_stage(answer), message, payload)
         if not before_handoff:
             from sales_context import _pair_from_prefs
@@ -5760,7 +6005,8 @@ def _respond_turn(
                          or _focus_product_from_prefs(prefs) is not None
                          or _pair_from_prefs(prefs or {}) is not None)
             if (unknown_referent_question(message, has_focus=has_focus)
-                    and classify(message).label not in HANDOFF_INTENTS):
+                    and classify(message).label not in HANDOFF_INTENTS
+                    and detect_policy_topic(message) not in {"returns", "white_glove", "showroom", "shipping", "trade_in", "warranty_terms"}):
                 return _remember_question(_finalize_flow_stage(ask_which_model_reply(message)), message, payload)
         specific = _answer_specific_shopper_request(message, prefs, domain=domain)
         if specific is not None:
@@ -6365,7 +6611,8 @@ def respond(message: str, *, payload: Optional[str] = None,
             domain: str = 'osakiusa.com', prefs: Optional[dict] = None,
             before_handoff: bool = False) -> SalesReply:
     """Resolve task interruptions before collecting pending form answers."""
-    from sales_language import currency_scope_message, localize_reply, medical_scope_message, prepare_message
+    from sales_language import (currency_scope_message, localize_reply, medical_scope_message,
+                                names_care_condition, prepare_message)
     from sales_followups import (is_owner_repair_followup, owner_purchase_model_patch,
                                  owner_purchase_question, owner_task_clauses)
     from sales_turn_context import closing_reply, interview_note, is_closing
@@ -6423,6 +6670,16 @@ def respond(message: str, *, payload: Optional[str] = None,
         reset['pending_showroom_window'] = ''
         data.update(reset)
     clinical_caution = medical_scope_message(original, language) if original and not payload else None
+    care_condition = bool(original and not payload and not clinical_caution and names_care_condition(original))
+    if (care_condition and not waiting_form and not data.get('awaiting_recommend')
+            and (intent is None or intent.label == INTENT_UNCLEAR)):
+        # Only a diagnosis was given, so there is no product question to answer first.
+        clinical_caution = medical_scope_message(original, language, force=True)
+    elif care_condition and intent is not None and intent.label not in HANDOFF_INTENTS:
+        health = {**dict(data.get('recommend_prefs') or {}), **dict(captured.get('recommend_prefs') or {}),
+                  'health_caution': '1'}
+        data['recommend_prefs'] = health
+        captured = {**captured, 'recommend_prefs': health}
     if clinical_caution:
         data['medical_scope_pending'] = True
         if raw and not captured:
@@ -6494,9 +6751,16 @@ def respond(message: str, *, payload: Optional[str] = None,
         if any(top > float(cap) for top in tops):
             result.reply += (f"\n\n_The starting price fits your ${float(cap):,.0f} budget; "
                              "some options at checkout raise it above that._")
+    health_note = ''
     if result.intent == INTENT_RECOMMEND and result.products and saved_rec.get('health_caution'):
-        result.reply += ("\n\n_You mentioned a health condition, so please check with your clinician before using any "
-                         "massage chair. These picks start from adjustable intensity rather than strong pressure._")
+        health_note = "_You mentioned a health condition, so please check with your clinician before using any massage chair."
+        if saved_rec.get('intensity') in {None, '', 'Highly Adjustable'}:
+            health_note += " These picks start from adjustable intensity rather than strong pressure."
+        health_note += "_"
+        result.reply += "\n\n" + health_note
+    range_note = ''
+    if result.intent == INTENT_RECOMMEND and result.products and outside_published_range(saved_heights(saved_rec).values()):
+        range_note = height_note(saved_rec) or ''
     asked_before = str(data.get('last_ask_stage') or '')
     if result.flow_stage.startswith('ask_'):
         patch['last_ask_stage'] = result.flow_stage
@@ -6546,5 +6810,10 @@ def respond(message: str, *, payload: Optional[str] = None,
                  else original)
         written = answer_with_facts(asked, result, data, domain=domain, language=language)
         if written is not None:
+            if health_note and not re.search(r"\b(?:clinician|doctor|physician)\b", written.reply, re.I):
+                # A rewrite may shorten the picks, never the health caution.
+                written.reply += "\n\n" + health_note
+            if range_note and "design range" not in written.reply:
+                written.reply += "\n\n" + range_note
             return localize_labels(written, language)
     return localize_reply(result, language, data)

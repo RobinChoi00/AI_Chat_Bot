@@ -53,6 +53,11 @@ def saved_heights(constraints) -> dict[str, float]:
     return heights
 
 
+def outside_published_range(heights) -> bool:
+    """True when any height is below the standard line or above the XL line."""
+    return any(value < STANDARD_MIN_IN or value > XL_MAX_IN for value in heights)
+
+
 def height_guidance(height_in: float, product=None) -> str:
     """One sentence on how a height fits the standard and XL lines, or one model."""
     height = feet(height_in)

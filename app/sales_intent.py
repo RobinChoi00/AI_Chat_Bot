@@ -127,12 +127,24 @@ _REPORTED_PART_FAULT_RE = re.compile(
 )
 
 
+# "The touchscreen is stuck on ... wasting electricity" and "I bought a chair and
+# it's making a noise" are faults, not power-use or noise-level questions.
+_STUCK_OR_NOISY_RE = re.compile(
+    r"\b(?:touch\s*screen|screen|display|remote|tablet|controller|foot\s*rest|leg\s*rest|back\s*rest|recline|rollers?|air\s*bags?)\b"
+    r"[^.!?;]{0,30}?\b(?:is|are|gets?|got|keeps?\s+getting|stays?)\s+(?:(?:still|now|completely|always)\s+)?stuck\b|"
+    r"\b(?:my|our|i\s+(?:just\s+|recently\s+)?(?:bought|purchased|have|own|got))\b[^.!?;]{0,60}?"
+    r"\b(?:is|its|it's|it\s+is|are|started|keeps?|been)\s+making\s+(?:(?:a|an|some|this|that|really|very|weird|loud|strange|"
+    r"odd|funny|terrible|awful|bad|clicking|grinding|squeaking|knocking)\s+)*(?:noises?|sounds?)\b",
+    re.I,
+)
+
+
 def reports_product_fault(text: str) -> bool:
     """Recognize a reported part failure before color and feature matching."""
     from sales_policy import is_prospective_clause_before
 
     raw = (text or "").replace("’", "'")
-    for match in _REPORTED_PART_FAULT_RE.finditer(raw):
+    for match in (*_REPORTED_PART_FAULT_RE.finditer(raw), *_STUCK_OR_NOISY_RE.finditer(raw)):
         # A hypothetical failure is a feature/coverage question, not a report
         # that this customer's chair has stopped working.
         if is_prospective_clause_before(raw, match.start()):
@@ -235,17 +247,20 @@ _CANCEL_REFUND_RE = re.compile(
 _DISCOUNT_RE = re.compile(
     r"(?:"
     r"\b("
-    r"discount(?:s)?|promo(?:tion|s)?|coupon(?:s|\s+code)?|promo\s*code|"
+    r"discount(?:s)?|promo(?:tions?|s)?|coupon(?:s|\s+code)?|promo\s*code|"
     # Bare "sale"/"deal" for Tidio — not "sales" (as in sales team).
     r"sale|deals?|"
     r"any\s+(?:deal|deals|sale|sales|offer|offers)|"
-    r"on\s+sale|clearance|"
+    # Wall or doorway clearance is a measurement, not a clearance sale.
+    r"on\s+sale|(?<!wall\s)(?<!door\s)(?<!doorway\s)(?<!rear\s)(?<!back\s)(?<!much\s)(?<!space\s)"
+    r"clearance(?!\s+(?:behind|from|to|between|needed|required|space|for\s+(?:the\s+)?(?:wall|recline)|is\s+needed|does|do)\b)|"
     r"can\s+you\s+(?:do\s+)?(?:any\s+)?better|"
     r"best\s+price|lower\s+price|price[\s-]*match(?:es|ed|ing)?|"
     r"match\s+(?:(?:a|the|that|this|their|its|competitor'?s?|other|lower)\s+)?(?:price|deal|offer)s?|"
     r"(?:beat|honou?r)\s+(?:(?:a|the|that|this|their)\s+)?(?:price|deal|offer)s?|"
     r"(?:lowest\s+)?price\s+guarantee|"
-    r"can\s+i\s+get\s+(?:it\s+)?cheaper|"
+    r"can\s+i\s+get\s+(?:it\s+)?cheaper|first\s+order\s+(?:code|discount)|\d+\s*(?:%|percent)\s*off|"
+    r"code\s+(?:\w+\s+){0,4}(?:doesn'?t|does\s+not|isn'?t|won'?t|is\s+not|not)\s+work\w*|"
     r"financing|monthly\s+payment|payment\s+plan|"
     r"할인|쿠폰|프로모|"
     r"descuento|c[oó]digo\s+de\s+descuento"
@@ -741,6 +756,28 @@ def classify(text: str) -> SalesIntent:
             matched_terms=("existing_order_change",),
         )
 
+    from sales_owner_cases import (asks_for_broken_part, asks_for_manager, asks_warranty_terms_before_buying,
+                                   compares_with_warranty_wish, existing_order_case, is_placing_order,
+                                   negotiates_before_buying, reports_owner_fault)
+
+    from sales_plain_questions import PERSON_REQUEST_RE, asks_for_discount, asks_for_part
+
+    if not cancellation_hits:
+        order_case = existing_order_case(raw)
+        if asks_for_broken_part(raw) or asks_for_part(raw):
+            return SalesIntent(label=INTENT_PARTS_TECHNICIAN, confidence="high", handoff=True,
+                               matched_terms=("broken_part_request",))
+        # "My order arrived and the remote is not working" is the fault, not the order.
+        if reports_owner_fault(raw):
+            return SalesIntent(label=INTENT_WARRANTY_REDIRECT, confidence="high", handoff=True,
+                               matched_terms=("reported_owner_fault",))
+        if order_case and not reports_product_fault(raw) and not reports_owned_chair_problem(raw):
+            label = {"cancel_refund": INTENT_CANCEL_REFUND, "order_change": INTENT_ORDER_CHANGE,
+                     "price_adjust": INTENT_ORDER_CHANGE}.get(order_case, INTENT_ORDER_STATUS)
+            return SalesIntent(label=label, confidence="high", handoff=True, matched_terms=("existing_" + order_case,))
+        if asks_for_manager(raw):
+            return SalesIntent(label=INTENT_HUMAN, confidence="high", handoff=True, matched_terms=("manager_request",))
+
     if not cancellation_hits and reports_product_fault(raw):
         return SalesIntent(label=INTENT_WARRANTY_REDIRECT, confidence="high",
                            handoff=True, matched_terms=("reported_part_failure",))
@@ -751,7 +788,9 @@ def classify(text: str) -> SalesIntent:
     #    otherwise send a shopper to the Warranty Department. `detect_topic`
     #    returns None the moment the message mentions an existing order or
     #    chair, so post-purchase messages still fall through to the guardrails.
-    human_hits = _requested_matches(_HUMAN_RE, raw)
+    human_hits = _requested_matches(_HUMAN_RE, raw) or _requested_matches(PERSON_REQUEST_RE, raw)
+    if asks_for_discount(raw, first=True) and not is_post_purchase(raw):
+        return SalesIntent(label=INTENT_DISCOUNT, confidence="high", handoff=True, matched_terms=("discount_request",))
     policy_topic = _prepurchase_policy_topic(raw)
     if policy_topic:
         # A requested callback is the task even when the reason mentions a
@@ -808,8 +847,12 @@ def classify(text: str) -> SalesIntent:
     warranty_text = _TITLE_WARRANTY_TERM_RE.sub(" ", warranty_text)
     warranty_text = _NON_CHAIR_NOT_WORKING_RE.sub(" ", warranty_text)
     hits = _requested_matches(_WARRANTY_REDIRECT_RE, warranty_text)
-    if shopping_price_and_warranty and set(hits) <= {"warranty"}:
+    if (shopping_price_and_warranty or compares_with_warranty_wish(raw)
+            or negotiates_before_buying(raw)) and set(hits) <= {"warranty"}:
         hits = ()
+    if hits and asks_warranty_terms_before_buying(raw) and not reports_owned_chair_problem(raw):
+        # Someone still deciding asks what the coverage is; there is no claim to submit.
+        return SalesIntent(label=INTENT_PREPURCHASE_POLICY, confidence="high", matched_terms=("warranty_terms",))
     if hits or reports_owned_chair_problem(raw):
         return SalesIntent(
             label=INTENT_WARRANTY_REDIRECT,
@@ -820,7 +863,8 @@ def classify(text: str) -> SalesIntent:
 
     # 4) Discount / promo / competitor price-gap → specialist. Never treat
     #    "$1000 more than Costco" as a recommend budget.
-    hits = _matched(_DISCOUNT_RE, raw) or _matched(_PRICE_GAP_RE, raw)
+    hits = (_matched(_DISCOUNT_RE, raw) or _matched(_PRICE_GAP_RE, raw)
+            or (("discount_request",) if asks_for_discount(raw) else ()))
     if hits:
         return SalesIntent(
             label=INTENT_DISCOUNT,
@@ -832,7 +876,7 @@ def classify(text: str) -> SalesIntent:
     # 5) Order status (post-purchase tracking) — before bare shipping/delivery
     #    triggers so "FedEx delivery for my order" stays order_status.
     hits = _matched(_ORDER_STATUS_RE, raw)
-    if hits:
+    if hits and not is_placing_order(raw):
         return SalesIntent(
             label=INTENT_ORDER_STATUS,
             confidence="high",
@@ -868,7 +912,12 @@ def classify(text: str) -> SalesIntent:
     # 9) Sales sub-intents — priority: price > stock > compare > recommend
     #    > intensity > specs. This mirrors what customers actually ask when
     #    they combine signals ("how much is the OS-Pro Maestro?" → price).
-    price_hits = _matched(_PRICE_RE, raw)
+    # "What models in the under 2K price range would work for me" is a search with a budget.
+    price_text = raw
+    if re.search(r"\b(?:what|which|any)\s+(?:\w+\s+)?(?:models?|chairs?|options?|ones?)\b", raw, re.I) and re.search(
+            r"\b(?:work|fit|good|right|best|suit\w*)\s+(?:for\s+)?(?:me|my|someone|a\s+person)\b", raw, re.I):
+        price_text = re.sub(r"\bprice\s+(?:range|point)\b", " ", raw, flags=re.I)
+    price_hits = _matched(_PRICE_RE, price_text)
     stock_hits = _matched(_STOCK_RE, raw)
     compare_hits = _matched(_COMPARE_RE, raw)
     if compare_hits and re.search(r"\bmakes?\s+(?:the\s+most|a|any|much\s+of\s+a|a\s+big|the\s+biggest)\s+difference\b", raw, re.I) \

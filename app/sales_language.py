@@ -137,6 +137,38 @@ def _prepare_korean(message: str) -> str:
     return re.sub(r'\s{2,}', ' ', text).strip()
 
 
+# Conditions where strong pressure, heat or a magnet near a device can do harm.
+# Naming one is enough: the shopper needs a clinician's answer before a product answer.
+_CLEARANCE_CONDITION_RE = re.compile(
+    r"\b(?:defibrillators?|insulin\s+pump|(?:spinal\s+cord|nerve|neuro)\s*stimulator|neurostimulator|"
+    r"osteoporosis|osteopenia|brittle\s+bones?|blood\s+clots?|(?:deep\s+vein\s+)?thrombosis|dvt|"
+    r"blood\s+thinners?|epilep\w+|seizures?|aneurysms?|"
+    r"(?:had|having|after|from|recent|previous|past|suffered)\s+(?:a\s+|an\s+|my\s+|his\s+|her\s+)?(?:\w+\s+)?strokes?|"
+    r"stroke\s+(?:patient|survivor|victim|recovery)|cancer|chemo(?:therapy)?|"
+    r"heart\s+(?:disease|condition|problems?|attack|failure|surgery|trouble|issues?)|arrhythmia|"
+    r"atrial\s+fibrillation|afib|ehlers[\s-]+danlos|spinal\s+cord\s+injur\w+|"
+    r"(?:cervical|lumbar|thoracic|spinal|spine|disc|neck|back)\s+(?:fusion|fused)|fused\s+(?:spine|neck|back|vertebra\w*|discs?)|"
+    r"(?:broken|fractured)\s+(?:back|neck|spine|rib|ribs|hip|vertebra\w*|bones?)|(?:spinal|compression|vertebral|hip)\s+fractures?|"
+    r"(?:knee|hip|joint|shoulder)\s+replacements?|(?:multiple|several|many|two|three|back|spinal|neck)\b[^.!?]{0,40}\bsurgeries|"
+    r"coagulos?|trombosis|epilepsia|convulsiones|fusion\s+(?:cervical|lumbar)|derrame\s+cerebral)\b|"
+    r"골다공증|혈전|뇌전증|간질\s*(?:환자|발작|이|을|이라)|제세동기|뇌졸중|척추\s*(?:유합|고정)|심장\s*(?:병|질환|수술)|항암"
+)
+# Diagnosed conditions that still allow shopping, with a clinician note on the picks.
+_CARE_CONDITION_RE = re.compile(
+    r"\b(?:arthritis|sciatica|scoliosis|fibromyalgia|neuropathy|stenosis|spondyl\w+|high\s+blood\s+pressure|hypertension|"
+    r"diabet\w+|multiple\s+sclerosis|parkinson\S*|"
+    r"(?:herniated|bulging|slipped|ruptured|degenerative)\s+dis[ck]s?|(?:disc|disk|l\d\s*[-/]?\s*(?:l\d|s1))\s+hernia\w*|"
+    r"artritis|ciatica|escoliosis|neuropatia|hernia\s+de\s+disco)\b"
+)
+# "Can I use my HSA for this, I have had a stroke": a payment question, not a clearance one.
+_BENEFIT_PAPERWORK_RE = re.compile(r"\b(?:hsa|fsa|lmn|medpaid|insurance|medicare|letter|prescription|reimburs\w*)\b")
+
+
+def names_care_condition(message: str) -> bool:
+    """A diagnosed condition that does not stop shopping but belongs on the picks."""
+    return bool(_CARE_CONDITION_RE.search(_fold(message)))
+
+
 def is_medical_scope_question(message: str) -> bool:
     """Recognize requested clinical clearance or treatment, not ordinary fit."""
     value = _fold(message)
@@ -150,18 +182,19 @@ def is_medical_scope_question(message: str) -> bool:
     spinal_hardware = re.search(r'\b(?:hardware|rods?|screws?|plates?|fusion|fused|implants?)\b[^.!?]{0,40}\b(?:back|spine|spinal|neck|lumbar|vertebra\w*|l[1-5]|s1)\b|'
                                 r'\b(?:spinal|lumbar|back|neck)\s+(?:fusion|hardware|implants?|rods?)\b', value)
     guaranteed_relief = re.search(r'\b(?:guarantee\w*|promise\w*)\b[^.!?]{0,50}\b(?:pain\s+relief|relie\w*\s+pain)\b|\bgarant\w*\b[^.!?]{0,50}\bdolor\b|통증.{0,20}보장', value)
-    return bool(eligibility or clinical_device or icd or surgery or spinal_hardware or guaranteed_relief or re.search(rf'\b{treatment}\b[^.!?]{{0,70}}\b{condition}\b|\b{condition}\b[^.!?]{{0,70}}\b{treatment}\b', value)
+    clearance = _CLEARANCE_CONDITION_RE.search(value) and not _BENEFIT_PAPERWORK_RE.search(value)
+    return bool(clearance or eligibility or clinical_device or icd or surgery or spinal_hardware or guaranteed_relief or re.search(rf'\b{treatment}\b[^.!?]{{0,70}}\b{condition}\b|\b{condition}\b[^.!?]{{0,70}}\b{treatment}\b', value)
                 or re.search(r'(?:의자|안마|마사지).{0,40}(?:완치|치료|고칠|낫게)|(?:좌골|디스크|관절염|척추|허리\s*통증).{0,30}(?:완치|치료|고칠|낫게)', value))
 
 
-def medical_scope_message(message: str, language: str = 'en') -> str | None:
-    if not is_medical_scope_question(message):
+def medical_scope_message(message: str, language: str = 'en', *, force: bool = False) -> str | None:
+    if not force and not is_medical_scope_question(message):
         return None
     return {
         'en': "I can't promise that a massage chair will treat a medical condition, relieve pain, or be safe for your individual health situation. Please ask your clinician before using it, especially during pregnancy, after surgery, or with a pacemaker or implanted defibrillator. A sales specialist can explain product features but cannot provide medical clearance.",
         'es': 'No puedo prometer que un sillón de masaje cure o trate la ciática u otra enfermedad, ni confirmar que sea seguro para su situación médica. Consulte con su profesional de salud antes de usarlo, especialmente si tiene marcapasos, está embarazada o tuvo una cirugía reciente. Un asesor de ventas puede explicar funciones del producto, pero no autorizar su uso médico.',
         'ko': '마사지 의자가 좌골신경통 등 질환을 치료하거나 완치한다고 약속할 수 없으며, 개인의 건강 상태에서 안전한지도 판단할 수 없습니다. 심박 조율기 사용, 임신 또는 최근 수술을 포함한 의학적 사용 가능 여부는 사용 전에 담당 의료진에게 확인해 주세요. 판매 상담원은 제품 기능을 설명할 수 있지만 의학적 사용 허가를 할 수는 없습니다.',
-    }.get(language, '') or medical_scope_message(message, 'en')
+    }.get(language, '') or medical_scope_message(message, 'en', force=force)
 
 
 def currency_scope_message(message: str, language: str) -> str | None:

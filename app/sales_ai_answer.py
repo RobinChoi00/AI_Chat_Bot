@@ -39,13 +39,14 @@ ELIGIBLE_INTENTS = frozenset({
 })
 # Drafts for these run an interview or a menu; only a real question replaces them.
 _QUESTION_ONLY_INTENTS = frozenset({"recommend", "greeting", "intensity"})
-_SKIP_TOOLS = frozenset({"policy.medical_scope", "policy.currency_scope"})
+# A height outside our published ranges must reach the shopper as written.
+_SKIP_TOOLS = frozenset({"policy.medical_scope", "policy.currency_scope", "catalog.height_outside_range"})
 # Drafts built from published pages that FACTS do not carry (the support library,
 # the dealer locator, the cover page, older models). A rewrite limited to FACTS
 # would drop exactly the detail that answers the question, so they go out as written.
 _PUBLISHED_SOURCE_TOOLS = frozenset({
     "support.manual_library", "support.legacy_model", "support.language_unpublished",
-    "support.model_guide", "catalog.accessory_fit", "policy.coupon_code",
+    "support.model_guide", "catalog.accessory_fit", "policy.coupon_code", "policy.sale_sections",
 })
 _PUBLISHED_SOURCE_LINKS = re.compile(r"otasupport\.com|find-your-osaki-store", re.I)
 _SKIP_STAGES = frozenset({"handoff", "lead", "warranty", "model_confirm"})

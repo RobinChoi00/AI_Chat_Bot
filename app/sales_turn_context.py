@@ -50,6 +50,7 @@ def closing_reply(message: str):
 # "this"/"that" must stand for the chair: "is that appointment confirmed?" is not about one.
 _UNKNOWN_REFERENT_RE = re.compile(
     r"\b(?:does|is|will|would|can|could|did|has)\s+(?:it|(?:this|that)(?=\s*[?.!]|\s+(?:chair|model|one)\b))\b|"
+    r"\b(?:use|using|sit\s+in)\s+(?:it|this|that)\b(?=\s*(?:[?.!,]|$)|\s+(?:chair|model|one|effectively|safely|comfortably|well|if|with)\b)|"
     r"\b(?:this|that)\s+(?:chair|model|one)\b|\bfor\s+(?:it|this|that)\s*[?.!]",
     re.I,
 )
@@ -61,7 +62,10 @@ _CHAIR_ATTRIBUTE_RE = re.compile(
     r"strong|intensity|gentle|deep)\b|\d\s*'\s*\d",
     re.I,
 )
-_OWNED_RE = re.compile(r"\b(?:my|our|mine)\b|\b(?:bought|purchased|received|delivered|own)\b", re.I)
+# "My wife" is who the chair is for, not a sign that the shopper already owns one.
+_OWNED_RE = re.compile(
+    r"\b(?:my|our)\b(?!\s+(?:\w+\s+)?(?:wife|husband|spouse|partner|mom|mother|dad|father|parents?|son|daughter|"
+    r"brother|sister|grand\w+|girlfriend|boyfriend|height)\b)|\bmine\b|\b(?:bought|purchased|received|delivered|own)\b", re.I)
 _HEIGHT_MENTION_RE = re.compile(r"\b(?:fit|tall|height|short)\b|\d\s*'\s*\d|\b\d\s*(?:ft|feet|foot)\b", re.I)
 
 
@@ -75,16 +79,22 @@ def unknown_referent_question(message: str, *, has_focus: bool) -> bool:
 
 def ask_which_model_reply(message: str):
     from sales_agent import INTENT_SPECS, QuickReply, SalesReply
-    from sales_height import STANDARD_RANGE, XL_RANGE
+    from sales_constraints import extract_constraints
+    from sales_height import STANDARD_RANGE, XL_RANGE, height_guidance, outside_published_range, saved_heights
 
     copy = "Which chair are you looking at? Type its name and I'll answer for that model."
-    if _HEIGHT_MENTION_RE.search(message or ""):
+    heights = list(saved_heights(extract_constraints(message or "")).values())
+    outside = bool(heights) and outside_published_range(heights)
+    if heights:
+        copy = " ".join(height_guidance(value) for value in heights) + "\n\n" + copy
+    elif _HEIGHT_MENTION_RE.search(message or "") and not re.search(
+            r"\b(?:door\w*|hall\w*|stairs?|room|space|wide|width|inches)\b", message or "", re.I):
         copy = (f"Our standard chairs are designed for users **{STANDARD_RANGE}** and our XL line for "
                 f"**{XL_RANGE}**. {copy}")
     return SalesReply(
         reply=copy,
         intent=INTENT_SPECS,
-        tools_used=["context.ask_model"],
+        tools_used=["context.ask_model", *(["catalog.height_outside_range"] if outside else [])],
         quick_replies=[QuickReply(label="Recommend a chair", payload="recommend"),
                        QuickReply(label="See all models", payload="list"),
                        QuickReply(label="Talk to a human", payload="human")],

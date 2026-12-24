@@ -145,6 +145,7 @@ def maybe_sales_support_reply(message: str, prefs: dict | None, *, domain: str):
     from sales_intent import (INTENT_PARTS_TECHNICIAN, INTENT_WARRANTY_REDIRECT, classify,
                               _EXISTING_ORDER_CHANGE_RE, _requested_matches)
     from customer_safety import reported_safety_hazard
+    from sales_owner_cases import asks_for_manager, existing_order_case, is_placing_order
     from sales_cta import extract_email
 
     text = (message or '').strip().replace('’', "'")
@@ -238,7 +239,11 @@ def maybe_sales_support_reply(message: str, prefs: dict | None, *, domain: str):
         # the shopper is asking about delivery of a notification.
         return None
     checkout_contact = bool(known_order_context and _CHECKOUT_CONTACT.search(route_text) and supplied_email)
-    if is_email_status_question(text, data) and not checkout_contact:
+    # "Received an email with a discount code", "no confirmation email for the chair I ordered" and
+    # "your manager never answered my emails" are not about a follow-up sent from this chat.
+    other_email = (existing_order_case(route_text) or asks_for_manager(route_text)
+                   or re.search(r"\b(?:discount|promo|coupon|secret)\b.{0,20}\bcode\b", route_text, re.I))
+    if is_email_status_question(text, data) and not checkout_contact and not other_email:
         return _email_status_reply(data)
 
     cancellation = _CANCEL.search(route_text)
@@ -266,9 +271,24 @@ def maybe_sales_support_reply(message: str, prefs: dict | None, *, domain: str):
             tools_used=['support.order_route'], flow_stage='handoff',
             prefs_patch={'sales_support_topic': 'order_status'},
             quick_replies=[QuickReply(label='Talk to sales', payload='human:confirm')])
+    order_case = None if contact_form or current_intent.label == INTENT_WARRANTY_REDIRECT else existing_order_case(route_text)
+    if order_case and current_intent.label == 'cancel_refund':
+        order_case = 'cancel_refund'
+    if order_case == 'price_adjust' and language == 'en':
+        return SalesReply(
+            reply=("Prices change with promotions, and I can't adjust or refund part of a completed order from this chat. "
+                   "Sales can tell you whether a price adjustment is possible: **+1-888-848-2630 ext. 2**, with your order "
+                   "number and checkout email. If you bought from another store, that store handles its own price adjustments."),
+            intent='order_change', handoff=True, handoff_reason='order_change',
+            tools_used=['support.order_route', 'support.price_adjustment'], flow_stage='handoff',
+            prefs_patch={'sales_support_topic': 'order_change'},
+            quick_replies=[QuickReply(label='Talk to sales', payload='human:confirm')])
+    is_cancel = is_cancel or order_case == 'cancel_refund' and not negated_cancel
+    order_change_followup = order_change_followup or order_case in {'order_change', 'price_adjust'}
+    is_status = (is_status or order_case == 'order_status') and not is_placing_order(route_text)
     if not is_cancel and not is_status and not order_change_followup:
         return None
-    invoice_request = bool(known_order_context and re.search(r'\b(?:invoice|receipt)\b', route_text, re.I))
+    invoice_request = bool((known_order_context or order_case == 'order_status') and re.search(r'\b(?:invoice|receipt)\b', route_text, re.I))
     intent = ('cancel_refund' if is_cancel or checkout_contact and topic == 'cancel_refund'
               else 'order_status' if invoice_request
               else 'order_change' if order_change_followup or checkout_contact and topic == 'order_change'

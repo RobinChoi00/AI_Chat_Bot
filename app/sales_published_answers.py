@@ -119,8 +119,10 @@ _MANUAL_ASK_RE = re.compile(
 
 
 def asks_for_manual(message: str) -> bool:
+    from sales_plain_questions import asks_for_guide
+
     raw = message or ""
-    return bool(_MANUAL_RE.search(raw) and _MANUAL_ASK_RE.search(raw))
+    return bool(_MANUAL_RE.search(raw) and _MANUAL_ASK_RE.search(raw)) or asks_for_guide(raw)
 
 
 def manual_answer(display_name: str = "", vendor: str = "") -> str:
@@ -246,14 +248,45 @@ def language_answer(message: str, display_name: str, spec_details: dict) -> str:
 def asks_for_coupon_code(message: str) -> bool:
     raw = message or ""
     return bool(re.search(r"\bcoupons?\b|\bpromo\b|\bvoucher\b|\b(?:discount|promo|sale|offer)\s+codes?\b|"
-                          r"\bcodes?\s+for\s+(?:a\s+)?(?:discount|sale|offer)\b", raw, re.I))
+                          r"\bcodes?\s+for\s+(?:a\s+)?(?:discount|sale|offer)\b", raw, re.I)
+                or _CODE_FAILED_RE.search(raw.replace("’", "'")))
 
 
-def coupon_lines(domain: str) -> list[str]:
+def asks_for_sale_items(message: str) -> bool:
+    """"Any Osaki on sale / clearance?" wants the marked-down chairs, not a negotiation."""
+    raw = message or ""
+    return bool(re.search(r"\bclearance\s+(?:sales?|chairs?|models?|items?|section|page|deals?|prices?)\b|"
+                          r"\b(?:on|for|any|in)\s+(?:\w+\s+){0,2}clearance\b|\bsales?\s+(?:or\s+|and\s+)?clearance\b|"
+                          r"\b(?:any|which|what|are\s+there|have)\b[^.?!]{0,40}\bon\s+sale\b", raw, re.I)
+                and not re.search(r"\bwall\b|\bdoor\w*|\binch(?:es)?\b|\brecline\b", raw, re.I))
+
+
+# Checked on the live store menu 2026-12-23. The other stores have no verified link.
+OSAKIUSA_CLEARANCE_URL = "https://osakiusa.com/collections/osaki-clearance-sale"
+
+
+def sale_section_line(domain: str) -> str:
+    line = ("Sale prices already show on the product pages, and the **Deals** and **Clearance** sections "
+            "at the top of the store list marked-down chairs.")
     host = (domain or "").lower()
-    lines = ["I don't have a coupon or promo code to give out in this chat.",
-             "Sale prices already show on the product pages, and the **Deals** and **Clearance** sections "
-             "at the top of the store list marked-down chairs."]
+    if "titanchair" not in host and "osakimassage" not in host:
+        line += f" [Clearance chairs]({OSAKIUSA_CLEARANCE_URL})"
+    return line
+
+
+_CODE_FAILED_RE = re.compile(
+    r"\bcodes?\b[^.?!]{0,40}\b(?:doesn'?t|does\s+not|isn'?t|aren'?t|won'?t|is\s+not|are\s+not|not)\s+work\w*", re.I)
+
+
+def coupon_lines(domain: str, message: str = "") -> list[str]:
+    host = (domain or "").lower()
+    if _CODE_FAILED_RE.search((message or "").replace("’", "'")):
+        return [
+            "Sorry the code isn't working. I can't check, fix or replace a code from this chat.",
+            "Sales can look into it before you order. Have the code, the email it came in and the chair you want ready.",
+            sale_section_line(domain),
+        ]
+    lines = ["I don't have a coupon or promo code to give out in this chat.", sale_section_line(domain)]
     if "titanchair" not in host and "osakimassage" not in host:
         lines.append("The store's **email signup** says subscribers get extra discounts and deal updates.")
     return lines

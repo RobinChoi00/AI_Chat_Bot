@@ -19,11 +19,25 @@ _NUMBER_WORDS = {
 }
 _HEIGHT_MEASUREMENT = re.compile(
     r"(?<![\w.])(?P<feet>[3-7]|three|four|five|six|seven)[\s-]*"
-    r"(?:['’′]|ft\b|feet\b|foot\b)[\s-]*"
+    r"(?:['’′]|ft\b(?:\.(?=\s*\d))?|feet\b|foot\b)[\s-]*"
     r"(?:(?:and\s+)?(?P<inches>\d{1,2}|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)"
-    r"(?!\w)(?:[\s-]*(?:[\"″]|inches\b|inch\b|in\b))?)?",
+    r"(?!\w)(?:[\s-]*(?:[\"″”]|inches\b|inch\b|in\b))?)?",
     re.I,
 )
+# Common typos for feet and inches: 4"11", 6''6, 6"4, 5;7.
+_SWAPPED_MARK_HEIGHT = re.compile(
+    r"(?<![\w.,$\"”″'’′])(?P<feet>[4-6])(?:''|’’|′′|[\"”″;])\s?(?P<inches>1[01]|\d)(?!\w|\.\d)(?:''|[\"”″'’′])?"
+    r"(?!\s*(?:x|by)\b)", re.I,
+)
+# "4.9 feet", "5.2 tall", "I am 6.1": people write feet.inches.
+_DECIMAL_HEIGHT = re.compile(
+    r"(?<![\w.$])(?P<feet>[4-6])\.(?P<inches>\d{1,2})(?=\s*(?:ft|feet|foot|tall)\b)(?:\s*(?:ft|feet|foot)\b)?|"
+    r"(?:(?<=\bi am )|(?<=\bi'm )|(?<=\bi’m )|(?<=\bim )|(?<=\bhe is )|(?<=\bshe is )|(?<=\bheight is ))"
+    r"(?P<feet2>[4-6])\.(?P<inches2>\d{1,2})(?=\s*(?:$|[,;!?]|\.(?!\d)|and\b|height\b))", re.I,
+)
+_JUST_UNDER_RE = re.compile(
+    r"(?<!not )(?<!no )(?<!never )\b(?:under|below|shy\s+of|less\s+than|shorter\s+than|not\s+quite|almost|nearly)\s*$", re.I)
+_JUST_OVER_RE = re.compile(r"(?<!not )(?<!no )(?<!never )\b(?:above|over|taller\s+than|more\s+than)\s*$", re.I)
 
 
 def _negated_measurement(text: str, start: int) -> bool:
@@ -133,16 +147,80 @@ def _latest_subject_position(pattern: str, prefix: str) -> int:
     return max((match.end() for match in re.finditer(pattern, prefix, re.I)), default=-1)
 
 
+# "Best chair for 5'5"": the measurement is who the chair is for, not its size.
+_CHAIR_FOR_PERSON_RE = re.compile(
+    r"\b(?:chairs?|models?|recliners?|one|something)\s+for\s+(?:(?:a|an|someone|somebody|people|height)\s+)*$", re.I,
+)
+_PERSON_NOUN_RE = re.compile(r"\s*(?:users?|persons?|people|buyer|man|woman|guy|gentleman|lady|individual|husband|wife)\b", re.I)
+# "weight of 260", "who weighs 350", "he weighs about 300", but not "chair weight".
+_STATED_WEIGHT_RE = re.compile(
+    r"(?P<subject>\b[\w']+\s+)?\b(?:weigh(?:s|ing)?|weight)\s*(?:(?:is|of|at|:|=)\s*)?"
+    r"(?:(?:about|around|approximately|roughly|over|almost|nearly|like)\s+)?$", re.I,
+)
+_OBJECT_WEIGHT_SUBJECT_RE = re.compile(
+    r"\b(?:chair|package|product|shipment|shipping|box|unit|device|it|that|this|carton|item|net|gross|max(?:imum)?|"
+    r"limit|capacity)(?:'s)?\s+(?:(?:has|have|with|is|actually|only|itself|total|a|the|user)\s+)*$", re.I,
+)
+
+
+_NAMED_CHAIR_CAPACITY_RE = re.compile(
+    r"\b(?:does|do|is|are|can|will|would|could)\s+(?!(?:you|i|we|there|any|a|an)\b)[^,.;!?]{0,60}?"
+    r"\b(?:support|hold|handle|accommodate|take|fit|rated|work|suitable|safe|ok|okay|good)\b"
+    r"(?:(?!\b(?:my|me|i|he|she|we|they)\b)[^,.;!?]){0,40}$", re.I,
+)
+_OBJECT_NOUN = r"\b(?:chair|package|product|shipment|box|unit|device|carton|crate|item|model|it)\b"
+_PERSON_SUBJECT = (r"\b(?:i|he|she|they|we|who|someone|somebody|person|people|user|buyer|man|woman|guy|husband|wife|"
+                   r"father|mother|dad|mom|spouse|partner|son|daughter)\b")
+
+
+# "fits someone who is 4'9" in height", "accommodate height to 6'4" and up to 350 pounds"
+_CHAIR_FITS_BODY_RE = re.compile(
+    r"\b(?:fits?|accommodates?|good|suitable|works?|handles?|supports?)\b[^,.;!?]{0,45}$", re.I,
+)
+_BODY_SUFFIX_RE = re.compile(
+    r"\s*(?:(?:in\s+height|tall)\b(?!\s+(?:room|space|building|unit))|"
+    r"(?:,|and|&|/|with|at)\s*(?:up\s+to\s+|about\s+)?\d{2,3}\s*(?:lbs?|pounds?|kgs?)\b)", re.I,
+)
+
+
+_BESIDE_HEIGHT_RE = re.compile(
+    r"[\s,&/;\"”″'’′-]*(?:(?:and|or|with|at|tall|in\s+height|man|woman|male|female|person|guy|lady|weigh(?:s|ing)?|"
+    r"up\s+to|about|around|approximately|over|almost|nearly)[\s,&/;-]*){0,5}", re.I,
+)
+
+
+def _states_body_weight(prefix: str) -> bool:
+    """The words right before a number say it is what a person weighs."""
+    match = _STATED_WEIGHT_RE.search(prefix)
+    if not match:
+        return False
+    before = prefix[:match.start()] + (match.group("subject") or "")
+    if _OBJECT_WEIGHT_SUBJECT_RE.search(before):
+        return False
+    person = _latest_subject_position(_PERSON_SUBJECT, before)
+    # "The package is 68 inches high and weighs 300": the verb still belongs to the package.
+    described = _OBJECT_NOUN if re.search(r"\bweigh(?!t)", match.group(), re.I) else (
+        _OBJECT_NOUN + r"\s+(?:is|has|measures|comes|ships)\b")
+    return person >= _latest_subject_position(described, before)
+
+
 def _is_person_height(text: str, start: int, end: int) -> bool:
     prefix = re.split(r'[.;!?]', text[:start])[-1][-120:]
     suffix = text[end:]
     if re.match(r'\s*(?:user\s+)?height\s+(?:range|limit|rating)\b', suffix, re.I):
         return False
-    if re.match(r'\s*(?:tall\s+)?(?:user|person|buyer|man|woman)\b', suffix, re.I):
+    if re.match(r'\s*(?:tall\s+)?(?:user|person|buyer|man|woman|family\s+members?)\b', suffix, re.I):
         return True
     if re.match(r'\s*(?:(?:tall|high)\s+(?:and\s+)?)?(?:of\s+)?(?:clearance|space|room|wide|deep|long|behind|door(?:s|ways?)?|opening|ceiling)\b', suffix, re.I):
         return False
-    person = _latest_subject_position(r"\b(?:i\s+am|i'm|my\s+(?:body\s+)?height(?:\s+is)?|(?:buyer|user|person|husband|wife|father|mother|dad|mom|spouse)(?:\s+(?:is|who\s+is))?)\b", prefix)
+    if _CHAIR_FOR_PERSON_RE.search(prefix):
+        return True
+    if re.search(r"\b(?:fits?|for|suits?)\s+me\s*[,(]?\s*(?:at\s+|i'?m\s+)?$", prefix, re.I):
+        return True
+    if (_CHAIR_FITS_BODY_RE.search(prefix) and _BODY_SUFFIX_RE.match(suffix)
+            and not re.search(r"\b(?:package|shipment|box|crate|carton|door(?:s|ways?)?|opening|ceiling|hall(?:way)?)\b", prefix, re.I)):
+        return True
+    person = _latest_subject_position(r"\b(?:i\s+am|i'm|my\s+(?:body\s+)?height(?:\s+is)?|someone|somebody|(?:male|female|man|woman|buyer|user|person|husband|wife|father|mother|dad|mom|spouse)(?:\s+(?:is|who\s+is))?)\b", prefix)
     dimension = _latest_subject_position(r'\b(?:door(?:s|ways?)?|opening|entrance|ceiling|hall(?:way)?|chair|package|product|shipment|box|unit|device|room|clearance|space|height\s+(?:range|limit)|supported\s+height)\b', prefix)
     return dimension < 0 or person > dimension
 
@@ -150,7 +228,20 @@ def _is_person_height(text: str, start: int, end: int) -> bool:
 def height_measurements(text: str, *, include_negated: bool = False, include_dimensions: bool = False) -> list[tuple[int, int, int]]:
     """Return measured body heights and their text spans, including spoken units."""
     values = []
+    for pattern in (_SWAPPED_MARK_HEIGHT, _DECIMAL_HEIGHT):
+        for match in pattern.finditer(text or ''):
+            if not include_negated and _negated_measurement(text, match.start()):
+                continue
+            if not include_dimensions and not _is_person_height(text, match.start(), match.end()):
+                continue
+            groups = match.groupdict()
+            ft = int(groups['feet'] or groups['feet2'])
+            inch = groups['inches'] or groups['inches2']
+            total = ft * 12 + int(inch) if int(inch) < 12 else round((ft + float(f'0.{inch}')) * 12)
+            values.append((match.start(), match.end(), total))
     for match in _HEIGHT_MEASUREMENT.finditer(text or ''):
+        if any(start < match.end() and match.start() < end for start, end, _ in values):
+            continue
         if not include_negated and _negated_measurement(text, match.start()):
             continue
         if not include_dimensions and not _is_person_height(text, match.start(), match.end()):
@@ -163,7 +254,15 @@ def height_measurements(text: str, *, include_negated: bool = False, include_dim
         if not match.group('inches') and re.match(r'\s*(?:rollers?|massagers?|massage)\b', (text or '')[match.end():], re.I):
             continue
         if inch < 12:
-            values.append((match.start(), match.end(), ft * 12 + inch))
+            total = ft * 12 + inch
+            # "Just under 5 ft" is below the standard line's minimum and "above 6'2" is past its
+            # maximum; reading either as the limit itself would call it a fit.
+            before = (text or '')[:match.start()]
+            if _JUST_UNDER_RE.search(before):
+                total -= 1
+            elif _JUST_OVER_RE.search(before):
+                total += 1
+            values.append((match.start(), match.end(), total))
     for match in re.finditer(r'(?<![\w.])(\d{1,3}(?:\.\d+)?)\s*(cm|centimet(?:er|re)s?|m|met(?:er|re)s?)(?![a-z])', text or '', re.I):
         centimeters = float(match.group(1)) * (100 if match.group(2).lower() in {'m', 'meter', 'meters', 'metre', 'metres'} else 1)
         if 100 <= centimeters <= 229 and (include_negated or not _negated_measurement(text, match.start())) and (include_dimensions or _is_person_height(text, match.start(), match.end())):
@@ -195,19 +294,26 @@ def _is_person_weight(text: str, start: int, end: int) -> bool:
         r'\b(?:recommend(?:\s+(?:me|us))?|need|require|want|looking\s+for|shopping\s+for)\s+'
         r'(?:(?:a|an|the)\s+)?(?:massage\s+)?(?:chair|model|seat)\s+'
         r'(?:for\s+(?:a\s+)?|(?:that\s+can|to)\s+(?:support|handle|hold)\s+|'
-        r'(?:with|that\s+has)\s+(?:a\s+)?(?:(?:published|verified|maximum)\s+)*)'
-        r'(?:(?:up\s+to|at\s+least)\s*)?$', prefix, re.I,
+        r'(?:with|that\s+has)\s+(?:a\s+)?(?:(?:published|verified|maximum)\s+)*|'
+        r'(?:(?:that(?:\s+is|\'s)|which\s+is)\s+)?rated\s+(?:for|to\s+(?:hold|support))\s+(?:a\s+)?|'
+        r'(?:that|which)\s+(?:supports?|holds?|handles?|fits?)\s+(?:a\s+)?)'
+        r'(?:(?:up\s+to|at\s+least|over|about|around)\s*)?$', prefix, re.I,
     )
     if requirement and not re.search(r"\b(?:don't|do\s+not|not)\s*$", prefix[:requirement.start()], re.I):
         return True
     if re.match(r'\s*(?:capacity|(?:maximum\s+)?(?:user\s+)?weight\s+(?:capacity|limit|rating)|(?:user\s+)?(?:capacity|limit|rating))\b', suffix, re.I):
         return False
-    person = _latest_subject_position(r"\b(?:i\s+(?:am|weigh)|i'm|my\s+(?:body\s+)?weight(?:\s+is)?|(?:buyer|user|person|husband|wife|father|mother|dad|mom|spouse)(?:\s+(?:is|weighs?|who\s+weighs?))?)\b", prefix)
+    # "rated for a 350 pound person", "weight of 260", "someone who weighs 350":
+    # the number belongs to a person whatever the chair wording before it.
+    # "Does the Hypnos support a 280 pound user?" asks about that chair, not this shopper.
+    if not _NAMED_CHAIR_CAPACITY_RE.search(prefix) and (
+        _PERSON_NOUN_RE.match(suffix) or _states_body_weight(prefix) or _CHAIR_FOR_PERSON_RE.search(prefix)
+    ):
+        return True
+    person = _latest_subject_position(r"\b(?:i\s+(?:am|weigh)|i'm|my\s+(?:body\s+)?weight(?:\s+is)?|someone|somebody|(?:buyer|user|person|husband|wife|father|mother|dad|mom|spouse)(?:\s+(?:is|weighs?|who\s+weighs?))?)\b", prefix)
     product = _latest_subject_position(r"\b(?:capacity|rated(?:\s+for)?|rating|limits?|max(?:imum)?|supports?|holds?|can\s+handle|(?:chair|product|shipping)(?:'s)?\s+weight|costs?)\b", prefix)
     if product > person:
         return False
-    if re.match(r'\s*(?:user|person|buyer|man|woman)\b', suffix, re.I):
-        return True
     object_subject = _latest_subject_position(r'\b(?:chair|package|product|shipment|box|unit|device)\b', prefix)
     return object_subject < 0 or person > object_subject
 
@@ -219,7 +325,7 @@ def _person_label(text: str, start: int) -> str:
     prefix = text[:start][-220:]
     labels = list(re.finditer(
         r"\b(?:father|dad|mother|mom|husband|wife|spouse|partner|son|daughter|"
-        r"first\s+user|second\s+user|heavier\s+user|lighter\s+user|buyer|user|person|"
+        r"first\s+user|second\s+user|heavier\s+user|lighter\s+user|buyer|user|person|male|female|"
         r"i|i'm|me|myself|my\s+(?:body\s+)?(?:height|weight))\b",
         prefix, re.I,
     ))
@@ -345,6 +451,21 @@ def _is_customer_doorway(text: str, start: int, end: int) -> bool:
     return product < 0 or customer > product or access_request > product
 
 
+_HEAVY_USER_RE = re.compile(
+    r"\b(?:heavy|heavier|heavy[\s-]?set|big|bigger|large|larger|obese|overweight|plus[\s-]?sized?)\s+"
+    r"(?:set\s+)?(?:person|people|man|men|woman|women|guys?|gentleman|lady|user|users|individual|body|frame|husband|wife)\b|"
+    r"\b(?:heavy[\s-]?set|obese|overweight|plus[\s-]?sized?)\b|"
+    r"\b(?:i\s+am|i'm|he\s+is|he's|she\s+is|she's|we\s+are|we're)\s+(?:(?:very|pretty|quite|really|a\s+bit|kind\s+of|too)\s+)*heavy\b|"
+    r"\b(?:high(?:er)?|large(?:r)?|heavy|heavier|big(?:ger)?)\s+(?:user\s+)?weight\s+(?:limit|capacity|rating)\b",
+    re.I,
+)
+
+
+def mentions_heavy_user(text: str) -> bool:
+    """Weight matters to this shopper, but the message may not give a number."""
+    return bool(_HEAVY_USER_RE.search((text or "").replace("’", "'")))
+
+
 def extract_constraints(text: str, previous: Mapping[str, str] | None = None) -> dict[str, str]:
     out = dict(previous or {})
     raw = text or ""
@@ -354,10 +475,13 @@ def extract_constraints(text: str, previous: Mapping[str, str] | None = None) ->
         out['user_heights_in'] = json.dumps(users, sort_keys=True, separators=(',', ':'))
         out['height_in'] = f'{max(users.values()):g}'
     weights = []
-    for match in re.finditer(r"(?<!\d)(\d{1,4}(?:\.\d+)?)\s*(lbs?|pounds?|kgs?|kilograms?|stone|st)(?![a-z])", raw, re.I):
+    for match in re.finditer(r"(?<!\d)(\d{1,4}(?:\.\d+)?)\s*\+?[\s-]*(lbs?|pounds?|kgs?|kilograms?|stone|st)(?![a-z])", raw, re.I):
         if _negated_measurement(raw, match.start()):
             continue
-        if not _is_person_weight(raw, match.start(), match.end()):
+        # "6'4\" and up to 350 pounds", "male 5'5\" 165lbs": a weight right after a body height.
+        beside_height = any(end <= match.start() and _BESIDE_HEIGHT_RE.fullmatch(raw[end:match.start()])
+                            for _, end, _ in heights)
+        if not beside_height and not _is_person_weight(raw, match.start(), match.end()):
             continue
         unit = match.group(2).lower()
         value = float(match.group(1)) * (2.20462 if unit.startswith(('kg', 'kilogram')) else 14 if unit in {'stone', 'st'} else 1)
@@ -369,6 +493,13 @@ def extract_constraints(text: str, previous: Mapping[str, str] | None = None) ->
                         r"(?!\s*(?:in\b|inch|cm|ft\b|feet|years?|yrs?|y/?o\b|lbs?|pounds?|kgs?|kilograms?))", raw[end:], re.I)
         if bare and 90 <= int(bare.group(1)) <= 500:
             weights.append((end + bare.start(1), float(bare.group(1))))
+    # "weight of260" / "weighs 350": pounds without the unit.
+    for match in re.finditer(r"(?<![\d.$])(\d{2,3})(?![\d.]*\d|\s*\+?[\s-]*(?:lbs?|pounds?|kgs?|kilograms?|stone|st|%|percent)\b|['’′\"″”])", raw, re.I):
+        prefix = re.split(r'[.;!?]', raw[:match.start()])[-1][-150:]
+        if (90 <= int(match.group(1)) <= 700 and _states_body_weight(prefix)
+                and not _negated_measurement(raw, match.start())
+                and not any(start == match.start() for start, _ in weights)):
+            weights.append((match.start(), float(match.group(1))))
     weights.sort()
     if weights:
         users = _retain_person_measurements(raw, weights, out.get('user_weights_lb'))
@@ -404,7 +535,10 @@ def extract_constraints(text: str, previous: Mapping[str, str] | None = None) ->
     for match in re.finditer(r"\$\s*(\d[\d,]*(?:\.\d+)?)\s*(k\b)?|(?<![\w.])(\d+(?:\.\d+)?)\s*k\b|\b(?:budget|under|up to|maximum|max|no more than)\s*(?:(?:is|of|now|USD)\s*)*\$?\s*(\d[\d,]*(?:\.\d+)?)\s*(k\b)?|\bUSD\s+(\d[\d,]*(?:\.\d+)?)|(?<![\w.])(\d[\d,]*(?:\.\d+)?)\s*(?:USD|dollars?)\b", raw, re.I):
         if _negated_measurement(raw, match.start()):
             continue
-        if re.match(r'\s*(?:lbs?|pounds?|kgs?|kilograms?|stone|cm|centimet(?:er|re)s?|mm|millimet(?:er|re)s?|inches|inch|feet|ft|[2345]?d)\b', raw[match.end():], re.I):
+        if re.match(r'\s*(?:lbs?|pounds?|kgs?|kilograms?|stone|cm|centimet(?:er|re)s?|mm|millimet(?:er|re)s?|inches|inch|feet|foot|ft|[2345]?d)\b', raw[match.end():], re.I):
+            continue
+        # "fit up to 6'4\"" is a height, never a $6 budget.
+        if not match.group().lstrip().startswith('$') and re.match(r"\s?['’′\"″”]\s*(?:\d|$|[\s,.;?!)])", raw[match.end():]):
             continue
         prefix = raw[max(0, match.start()-5):match.start()]
         if re.search(r'\b(?:CAD|AUD|CA|AU)\s*$', prefix, re.I) or re.search(r'\b(?:C|A)$', prefix) or re.match(r'\s*(?:CAD|AUD|EUR|GBP|KRW|JPY)\b', raw[match.end():], re.I):

@@ -58,7 +58,7 @@ from sales_models import (
     record_message,
     update_session_last_intent,
 )
-from sales_route_check import record_route_check, should_check
+from sales_route_check import schedule_route_check
 from store_config import is_supported_storefront_domain, normalize_storefront_domain
 from warranty_models import warranty_db_session
 
@@ -313,15 +313,11 @@ async def sales_chat(
     )
     from sales_journey import record_reply
     record_reply(body.session_id, domain, reply)
-    if should_check(reply, effective_message):
-        # Shadow mode: a second opinion on routes toward a person, after the reply is sent.
-        previous = next((turn.get("content", "") for turn in reversed(prefs.get("_recent_turns") or [])
-                         if isinstance(turn, dict) and turn.get("role") == "assistant"), "")
-        background_tasks.add_task(
-            record_route_check, session_id=body.session_id, user_message_id=user_message_id,
-            message=effective_message, routed_intent=reply.intent, handoff=reply.handoff,
-            previous_reply=str(previous),
-        )
+    # Shadow mode: a second opinion on routes toward a person, after the reply is sent.
+    schedule_route_check(
+        background_tasks, reply=reply, message=effective_message, session_id=body.session_id,
+        user_message_id=user_message_id, recent_turns=prefs.get("_recent_turns"),
+    )
     return _reply_to_response(reply, body.session_id, domain)
 
 

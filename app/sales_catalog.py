@@ -814,7 +814,10 @@ def _parse_budget_usd(raw: str) -> Optional[int]:
         start, end = match.span()
         tail = raw[end : end + 32].lower()
         # "220 lb" / "95 kg" must never become a budget.
-        if re.match(r"\s*(?:lbs?|pounds?|kgs?|kilograms?|cm|centimet(?:er|re)s?|inches|inch|feet|ft)\b", tail):
+        if re.match(r"\s*(?:lbs?|pounds?|kgs?|kilograms?|cm|centimet(?:er|re)s?|inches|inch|feet|foot|ft)\b", tail):
+            continue
+        # "fit up to 6'4\"" is a height, never a $6 budget.
+        if re.match(r"\s?['’′\"″”]", tail):
             continue
         if 0 <= num <= 50000:
             candidates.append(num)
