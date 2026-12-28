@@ -311,7 +311,7 @@ def test_buttons_and_warranty_reports_never_call_the_model(monkeypatch):
 
 def test_catalog_wide_questions_get_the_catalog_table(monkeypatch):
     client = _use_client(monkeypatch, _FakeClient({"use": "draft", "answer": "", "topic": "specs"}))
-    respond("Which chairs have the highest maximum user weight?", prefs={})
+    respond("What is the quietest chair you have?", prefs={})
     prompt = _user_prompt(client)
     assert "CATALOG TABLE" in prompt and "Osaki 5D+4D Kairos Duo" in prompt
 

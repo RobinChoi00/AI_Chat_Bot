@@ -84,6 +84,7 @@ from sales_cta import (
     showroom_hours,
     showroom_window_label,
 )
+from sales_storefronts import answers_for_storefront, not_listed_line, store_handle
 from sales_shopify_stock import LiveStockSnapshot, fetch_live_stock, fetch_stock_many, stock_badge
 from sales_height import (feet, height_guidance, height_note, is_xl_line, needs_xl_line, outside_published_range,
                           saved_heights)
@@ -1440,6 +1441,21 @@ def _price_extreme_product(message: str) -> Optional[ProductSpecs]:
     return None
 
 
+def _not_listed_reply(product: ProductSpecs, intent: str, *, domain: str) -> SalesReply:
+    """A chair another of our stores sells: no price here, and never the other store's price."""
+    return SalesReply(
+        reply=(f"{not_listed_line([product.display_name], domain)}\n\n"
+               "I can suggest a similar chair that is sold here, or Sales can tell you about this one."),
+        intent=intent,
+        quick_replies=[QuickReply(label="Recommend a chair", payload="recommend"),
+                       QuickReply(label=f"Specs for {product.display_name}", payload=f"specs:{product.handle}"),
+                       QuickReply(label="Talk to a human", payload="human")],
+        tools_used=["catalog.not_listed_here"],
+        products=[product.as_public_dict()],
+        prefs_patch={"pending_primary": product.display_name, "pending_product_url": None},
+    )
+
+
 def _price_reply(
     message: str,
     *,
@@ -1487,6 +1503,8 @@ def _price_reply(
             products=[p.as_public_dict() for p in samples],
         )
 
+    if not product.listed:
+        return _not_listed_reply(product, INTENT_PRICE, domain=domain)
     live = fetch_live_stock(
         product.handle,
         domain=domain,
@@ -1561,6 +1579,8 @@ def _stock_reply(
             tools_used=["catalog.resolve_product"],
         )
 
+    if not product.listed:
+        return _not_listed_reply(product, INTENT_STOCK, domain=domain)
     live = fetch_live_stock(
         product.handle,
         domain=domain,
@@ -1569,7 +1589,7 @@ def _stock_reply(
     tools = ["catalog.resolve_product"]
     color = parse_asked_color(re.sub(r"\bwhite[\s-]+glove\b", " ", message or "", flags=re.I))
     if color:
-        exact_handles = {product.handle, product.handle.removesuffix('-massage-chair'), product.handle.removesuffix('-massage-chairs')}
+        exact_handles = {store_handle(domain, product.handle), product.handle, product.handle.removesuffix('-massage-chair'), product.handle.removesuffix('-massage-chairs')}
         def title_key(value):
             return re.sub(r'[^a-z0-9]', '', (value or '').lower())
         exact_titles = {key for value in (product.title, product.display_name) if (key := title_key(value))}
@@ -2580,6 +2600,8 @@ def stated_limits_label(prefs: dict[str, str]) -> str:
 
 
 def _miss_phrase(product: ProductSpecs, miss: str, prefs: dict[str, str]) -> str:
+    if miss == "not_listed":
+        return "isn't listed on this site"
     if miss == "budget":
         cap = float(prefs.get("budget_max_usd") or 0)
         return f"{_fmt_price(product.price_usd)} is above your ${cap:,.0f} budget"
@@ -2985,6 +3007,10 @@ def _case_recommend_reply(
     model_names = [n for n in [lead, *others] if n]
 
     catalog_products = {name: resolve_product(name) for name in model_names}
+    model_names = [name for name in model_names if catalog_products[name] is None or catalog_products[name].listed]
+    if not model_names:
+        return None
+    lead, others = model_names[0], model_names[1:]
     snapshots = fetch_stock_many(
         [(product.handle, product.title or product.display_name or name)
          for name, product in catalog_products.items() if product is not None],
@@ -5043,6 +5069,9 @@ def _payload_reply(
         return None
     if root == "menu":
         return _greeting_reply(prefs)
+    if root == "list_more":
+        start = parts[1].strip() if len(parts) > 1 else ""
+        return _more_of_list_reply(prefs, int(start) if start.isdigit() else None) or _list_reply()
     if root == "resume":
         action = parts[1].strip().lower() if len(parts) > 1 else ""
         if action == "continue":
@@ -5669,7 +5698,7 @@ def _named_chairs_compare_reply(message: str, data: dict, *, domain: str) -> Opt
     if _pair_from_prefs(data) is not None and re.search(r"\b(?:replac\w*|swap|switch|keep)\b", message, re.I):
         return None  # Changing one side of the comparison on the table has its own reader.
     if not has_compare_cue(message):
-        listed = [m.product for m in mentioned_models(message) if m.product is not None]
+        listed = [m.product for m in mentioned_models(message) if m.product is not None and m.product.listed]
         if len(listed) >= 2 and re.search(r"\bdon't\s+see\b|\bavailable\b", message.replace("’", "'"), re.I):
             rows = "\n".join(f"- **{p.display_name}** — {_fmt_price(p.price_usd)}: {product_page_url(domain, p.handle)}" for p in listed[:4])
             return SalesReply(reply=f"These are in the current catalog:\n{rows}\n\nEach product page and checkout show final availability.",
@@ -5741,7 +5770,7 @@ def _named_chairs_compare_reply(message: str, data: dict, *, domain: str) -> Opt
 def _catalog_question_reply(message: str, data: dict, product: Optional[ProductSpecs], *, domain: str) -> Optional[SalesReply]:
     """Comparisons, "which models have …" lists, similar chairs and brand questions, from the catalog."""
     from sales_followups import capacity_list_reply, narrow_catalog_reply
-    from sales_model_questions import brand_difference_answer, catalog_list_answer, price_drivers_answer, similar_models
+    from sales_model_questions import brand_difference_answer, catalog_list_page, price_drivers_answer, similar_models
 
     compared = _named_chairs_compare_reply(message, data, domain=domain)
     if compared is not None:
@@ -5771,12 +5800,37 @@ def _catalog_question_reply(message: str, data: dict, product: Optional[ProductS
         return None  # Two chairs are on the table; "which one fits my door" is about them.
     if capacity_list_reply(message, data) is not None or narrow_catalog_reply(message, data) is not None:
         return None
-    listed = catalog_list_answer(message, str(data.get("catalog_list_question") or ""))
-    if listed is None:
+    question = str(data.get("catalog_list_question") or "")
+    if question and data.get("catalog_list_next") and _SHOW_MORE_RE.fullmatch(message or ""):
+        return _more_of_list_reply(data)
+    return _feature_list_reply(catalog_list_page(message, question))
+
+
+_SHOW_MORE_RE = re.compile(
+    r"\W*(?:(?:yes|ok|okay|sure)\W+)?(?:please\s+)?(?:can\s+(?:you|i)\s+)?(?:show|see|list|give)?\s*(?:me\s+)?"
+    r"(?:(?:the\s+)?(?:\d+\s+)?more|(?:the\s+)?(?:rest|others?|other\s+(?:\d+|ones|chairs|models)|remaining(?:\s+\w+)?)|all(?:\s+of\s+them)?)"
+    r"(?:\s+(?:chairs|models|please|of\s+them))*\W*", re.I)
+
+
+def _feature_list_reply(page) -> Optional[SalesReply]:
+    if page is None:
         return None
-    text, shown = listed
-    return SalesReply(reply=text, intent=INTENT_SPECS, tools_used=["catalog.feature_list"], quick_replies=buttons,
-                      products=[p.as_public_dict() for p in shown], prefs_patch={"catalog_list_question": message.strip()[:300]})
+    buttons = [QuickReply(label="Recommend a chair", payload="recommend"), QuickReply(label="Talk to a human", payload="human")]
+    if page.next_start:
+        buttons.insert(0, QuickReply(label=f"Show {page.next_count} more", payload=f"list_more:{page.next_start}"))
+    return SalesReply(reply=page.text, intent=INTENT_SPECS, tools_used=["catalog.feature_list"], quick_replies=buttons,
+                      products=[p.as_public_dict() for p in page.shown],
+                      prefs_patch={"catalog_list_question": page.question, "catalog_list_next": page.next_start})
+
+
+def _more_of_list_reply(data: Optional[dict], start: Optional[int] = None) -> Optional[SalesReply]:
+    """The next chairs of the list on screen, from the same conditions."""
+    from sales_model_questions import catalog_list_page
+
+    prefs = data or {}
+    start = start or int(prefs.get("catalog_list_next") or 0)
+    question = str(prefs.get("catalog_list_question") or "")
+    return _feature_list_reply(catalog_list_page(question, start=start, resumed=True)) if question and start else None
 
 
 def _answer_specific_shopper_request(message: str, prefs: Optional[dict], *, domain: str) -> Optional[SalesReply]:
@@ -5839,13 +5893,14 @@ def _answer_specific_shopper_request(message: str, prefs: Optional[dict], *, dom
     if wants_higher_capacity_yoga_alternative(message):
         # The official Duke XL listing verifies the higher capacity; this is a
         # model to compare, not a fit claim without the buyer's requirements.
-        duke = product_by_handle('osaki-duke-xl-4d') if normalize_storefront_domain(domain) == 'osakiusa.com' else None
+        duke = product_by_handle('osaki-duke-xl-4d')
+        duke = duke if duke is not None and duke.listed else None
         constraints = dict(data.get('recommend_prefs') or {})
         hard_no_stretch = bool(re.search(r"\b(?:no\s+stretch\w*\s+(?:at all|whatsoever)|must\s+not\s+stretch|no\s+stretching\s+(?:program|function|feature))\b", message, re.I))
         eligible = duke is not None and not hard_no_stretch and not product_constraint_issues(duke, constraints)
         text = "The **Yoga Flex** is designed around stretching, so I wouldn't suggest the same chair for this request. "
         if eligible:
-            text += ("One higher-capacity chair to compare is the [**Osaki Duke XL 4D**](https://osakiusa.com/products/osaki-duke-xl-4d). "
+            text += (f"One higher-capacity chair to compare is the [**Osaki Duke XL 4D**]({product_page_url(domain, duke.handle)}). "
                      "Osaki lists a **400 lb maximum user weight** and highlights 4D massage and calf massage. "
                      "This is not a guarantee of fit or a claim that it has no stretch programs. ")
         text += "What user weight and height must it accommodate? I can narrow the options to that fit."
@@ -6607,6 +6662,7 @@ def _retain_shopper_constraints(message: str, data: dict, intent: Optional[Sales
     return {'recommend_prefs': retained} if retained != previous else {}
 
 
+@answers_for_storefront
 def respond(message: str, *, payload: Optional[str] = None,
             domain: str = 'osakiusa.com', prefs: Optional[dict] = None,
             before_handoff: bool = False) -> SalesReply:

@@ -67,6 +67,7 @@ from sales_tidio_buttons import (
     prioritize_quick_replies,
     resolve_button_choice,
 )
+from sales_storefronts import answer_domain, using_storefront
 from store_config import is_supported_storefront_domain, normalize_storefront_domain
 
 logger = logging.getLogger(__name__)
@@ -207,7 +208,7 @@ def _require_turn_secret(request: Request) -> None:
 
 
 def _explicit_store(request: Request, page_url: Optional[str]) -> Optional[str]:
-    """A Titan Flow can keep the USA answer domain and still be tracked separately."""
+    """The site a copied USA Flow is really on: its ``store`` marker, or the page the shopper is viewing."""
     raw = (
         request.query_params.get("store")
         or request.headers.get("X-Sales-Store")
@@ -216,6 +217,16 @@ def _explicit_store(request: Request, page_url: Optional[str]) -> Optional[str]:
     )
     host = normalize_storefront_domain(raw)
     return host if host and is_supported_storefront_domain(host) else None
+
+
+def _session_domain(session_id: str) -> Optional[str]:
+    """The store an earlier chat turn recorded; a Tidio ticket event does not carry one."""
+    from sales_models import SalesSession
+    from warranty_models import warranty_db_session
+
+    with warranty_db_session() as db:
+        existing = db.query(SalesSession).filter(SalesSession.session_id == session_id).first()
+        return normalize_storefront_domain(existing.domain) or None if existing else None
 
 
 def _page_product_handle(page_url: Optional[str]) -> str:
@@ -274,13 +285,17 @@ def _run_sales_turn(
         prefs["_recent_turns"] = recent_messages(session_id)
         prefs["_page_product_handle"] = _page_product_handle(page_url)
 
-    result = respond(
-        effective_message,
-        payload=effective_payload,
-        domain=domain,
-        prefs=prefs,
-    )
     stored_domain = record_domain or domain
+    # Prices, stock and links come from the site the shopper is on. The showroom
+    # phone stays the one the Tidio Flow was set up with.
+    shop_domain = answer_domain(stored_domain, domain)
+    with using_storefront(shop_domain, contact_domain=domain):
+        result = respond(
+            effective_message,
+            payload=effective_payload,
+            domain=shop_domain,
+            prefs=prefs,
+        )
     result = persist_prepared_followup(
         result, prefs=prefs, session_id=session_id, domain=stored_domain,
         background_tasks=background_tasks, capture=capture_lead, schedule=schedule_lead_delivery,
@@ -394,6 +409,7 @@ def _process_ticket_reply_event(payload: dict) -> None:
         payload=None,
         contact_id=contact_id if contact_id != "unknown" else None,
         domain=tidio_domain(),
+        record_domain=_session_domain(session_id),
     )
 
     if not ticket_id:
@@ -512,8 +528,8 @@ async def tidio_turn(
     domain = normalize_storefront_domain(body.domain or tidio_domain())
     if not is_supported_storefront_domain(domain):
         raise HTTPException(status_code=422, detail="Unsupported storefront domain.")
-    # The imported USA Flow sends osakiusa.com. Titan adds ?store=titanchair.com
-    # so the admin history can filter it without changing the USA answer.
+    # The imported USA Flow sends osakiusa.com. Titan adds ?store=titanchair.com, which
+    # sets both the admin history filter and the store whose prices and links are used.
     tracked = _explicit_store(request, body.page_url) or domain
 
     # A grounded answer can wait on the model; keep other requests serving meanwhile.

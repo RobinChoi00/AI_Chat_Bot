@@ -628,7 +628,7 @@ def capacity_list_reply(message: str, data: dict):
         cap = getattr(fit, 'max_user_lb', None) if fit else None
         if cap is not None and cap >= need and product.price_usd is not None:
             rows.append((product.price_usd, product.display_name, product, cap))
-    rows.sort(key=lambda row: row[:2])
+    rows.sort(key=lambda row: (row[2].in_stock is False, *row[:2]))
     if not rows:
         return _reply(f"No active chair publishes a maximum user weight of at least **{need:g} lb**. Sales can check heavier-duty options.",
                       intent='specs', tools=['catalog.weight_capacity'])
@@ -646,11 +646,12 @@ def capacity_list_reply(message: str, data: dict):
         if limits and not issues:
             passing.append(product)
         door_bit = f" · {door:g}\" assembled" if door is not None else ' · assembled width not published'
-        lines.append(f"- **{product.display_name}** — {_money(product.price_usd)} · {cap:g} lb{door_bit}{status}")
+        sold_out = ' · sold out' if product.in_stock is False else ''
+        lines.append(f"- **{product.display_name}** — {_money(product.price_usd)} · {cap:g} lb{door_bit}{sold_out}{status}")
     if len(rows) > 10:
         lines.append(f"…and {len(rows) - 10} more. Tell me a price range to narrow it down.")
     lines.append("Chairs without a published capacity are left out rather than guessed.")
-    return _reply('\n'.join(lines), intent='specs', tools=['catalog.weight_capacity', 'cases.fit_gates'],
+    return _reply('\n'.join(lines), intent='specs', tools=['catalog.weight_capacity', 'catalog.capacity_list', 'cases.fit_gates'],
                   products=passing or [row[2] for row in rows[:3]])
 
 
@@ -976,6 +977,11 @@ def narrow_catalog_reply(message: str, data: dict):
     from sales_spec_index import summarize_standing_width_at_most  # noqa: WPS433
 
     text = summarize_standing_width_at_most(float(match.group(1)))
+    elsewhere = [p.display_name for p in list_active_products() if not p.listed and f"**{p.display_name}**" in text]
+    if elsewhere:
+        from sales_storefronts import not_listed_line  # noqa: WPS433
+
+        text += "\n\n" + not_listed_line(elsewhere)
     return _reply(text, intent="specs", tools=["catalog.standing_width"])
 
 

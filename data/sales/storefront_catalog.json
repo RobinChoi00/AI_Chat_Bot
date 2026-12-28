@@ -1,0 +1,6082 @@
+{
+ "note": "Fallback only: titanchair.com and osakimassagechair.com listings read from Shopify on 2026-12-28, keyed by catalog handle. sales_storefronts refreshes prices while the app runs. 'handle' is the store's own product handle and is also how the refresh finds a chair that goes by another name there.",
+ "stores": {
+  "TITANCHAIR": {
+   "3d-drift": {
+    "handle": "3d-drift",
+    "price_usd": 3999.0,
+    "colors": [
+     "Taupe",
+     "Dark Brown",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "4d-advent": {
+    "handle": "4d-advent",
+    "price_usd": 7999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "4d-panorama": {
+    "handle": "4d-panorama",
+    "price_usd": 8999.0,
+    "colors": [
+     "Brown",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "4d-zion": {
+    "handle": "osaki-4d-zion",
+    "price_usd": 10499.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "ador-3d-allure": {
+    "handle": "3d-ador-allure",
+    "price_usd": 4999.0,
+    "colors": [
+     "Black & Charcoal",
+     "Black & Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "ai-3d-envy": {
+    "handle": "ai-3d-envy",
+    "price_usd": 5999.0,
+    "colors": [
+     "Beige",
+     "Brown",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "ai-monarch-le-massage-chair": {
+    "handle": "osaki-ai-monarch-le-massage-chair",
+    "price_usd": 2199.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "amamedic-3d-astoria": {
+    "handle": "amamedic-astoria",
+    "price_usd": 2499.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "amamedic-ai-revive-4d": {
+    "handle": "amamedic-revive",
+    "price_usd": 3299.0,
+    "colors": [
+     "Brown",
+     "Beige",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts) - Free"
+      ]
+     ]
+    ]
+   },
+   "amamedic-haven-4d": {
+    "handle": "amamedic-haven-4d-massage-chair",
+    "price_usd": 2699.0,
+    "colors": [
+     "Brown",
+     "Taupe",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "amamedic-hilux-4d": {
+    "handle": "amamedic-hilux-4d",
+    "price_usd": 2999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "amamedic-q7": {
+    "handle": "amamedic-q7",
+    "price_usd": 599.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "grande-xl-big-tall-massage-chair": {
+    "handle": "titan-grande-xl-big-tall",
+    "price_usd": 2499.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "kanji-sonoma-4d": {
+    "handle": "kanji-sonoma-4d",
+    "price_usd": 9999.0,
+    "colors": [
+     "Black",
+     "Cream & Brown",
+     "Black & Tan"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "massage-chair-cover": {
+    "handle": "massage-chair-cover",
+    "price_usd": null,
+    "colors": [],
+    "options": [
+     [
+      "Style",
+      [
+       "Standard (No Brand)",
+       "Titan",
+       "Osaki"
+      ]
+     ]
+    ]
+   },
+   "os-3d-ai-vito-massage-chair": {
+    "handle": "os-3d-vito",
+    "price_usd": 1999.0,
+    "colors": [
+     "Taupe",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "os-3d-aspire": {
+    "handle": "os-3d-aspire",
+    "price_usd": 5499.0,
+    "colors": [
+     "Taupe",
+     "Brown",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "os-bliss-vl": {
+    "handle": "os-bliss-vl",
+    "price_usd": 699.0,
+    "colors": [
+     "Taupe",
+     "Brown",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "os-pinnacle-le": {
+    "handle": "os-pinnacle-le",
+    "price_usd": 3999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "os-tao-3d": {
+    "handle": "os-tao-3d",
+    "price_usd": 4999.0,
+    "colors": [
+     "Black",
+     "Beige"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Part Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-3d-4000le": {
+    "handle": "osaki-3d-4000le",
+    "price_usd": 4999.0,
+    "colors": [
+     "Black",
+     "Taupe",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-3d-belmont": {
+    "handle": "osaki-3d-belmont",
+    "price_usd": 1999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor)2&3 Year(Part Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-3d-champ-ii": {
+    "handle": "osaki-os-3d-champ-ii-massage-chair",
+    "price_usd": 2199.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-3d-dreamer-v2": {
+    "handle": "osaki-3d-dreamer-v2",
+    "price_usd": 1999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-4d-3d-flagship-duo": {
+    "handle": "osaki-ai-flagship-duo",
+    "price_usd": 9999.0,
+    "colors": [
+     "Black",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove -$275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-4d-3d-orion-duo-mech": {
+    "handle": "osaki-4d-orion-duo-mech",
+    "price_usd": 9999.0,
+    "colors": [
+     "Taupe",
+     "Brown",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-4d-bravo-duo": {
+    "handle": "osaki-4d-bravo-duo-mech",
+    "price_usd": 4999.0,
+    "colors": [
+     "Beige",
+     "Brown",
+     "Black",
+     "Blue"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-4d-helix-le": {
+    "handle": "osaki-4d-helix-le",
+    "price_usd": 3499.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-4d-optim": {
+    "handle": "osaki-4d-optim",
+    "price_usd": 8999.0,
+    "colors": [
+     "Taupe",
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-aeris-4d-duo": {
+    "handle": "osaki-aeris-4d-duo",
+    "price_usd": 4499.0,
+    "colors": [
+     "Taupe",
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-ai-4d-yoga-flex": {
+    "handle": "osaki-ai-4d-yoga-flex",
+    "price_usd": 3999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-ai-apex-5d-4d-duo": {
+    "handle": "osaki-ai-apex-5d-duo",
+    "price_usd": 12999.0,
+    "colors": [
+     "Taupe",
+     "Brown",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-ai-vivo-duo-4d-2d": {
+    "handle": "osaki-ai-vivo-duo-4d-2d",
+    "price_usd": 12999.0,
+    "colors": [
+     "Black",
+     "Beige",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-atlas-xl": {
+    "handle": "osaki-4d-atlas-xl",
+    "price_usd": 5999.0,
+    "colors": [
+     "Beige",
+     "Brown",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-bravo-duo-flex-chair": {
+    "handle": "osaki-4d-bravo-duo-flex",
+    "price_usd": 6999.0,
+    "colors": [
+     "Beige",
+     "Brown",
+     "Black",
+     "Blue"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-duke-xl-4d": {
+    "handle": "osaki-duke-xl-4d",
+    "price_usd": 6999.0,
+    "colors": [
+     "Black",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "2 Year Extended (Parts/Labor)- (Free 2 Yrs Warranty 🎁)"
+      ]
+     ]
+    ]
+   },
+   "osaki-duomax-se-massage-chair": {
+    "handle": "osaki-duomax-se-massage-chair",
+    "price_usd": 13999.0,
+    "colors": [
+     "Midnight Black",
+     "Stormy Grey",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-emperor-ii": {
+    "handle": "osaki-4d-emperor-ii-massage-chair",
+    "price_usd": 3999.0,
+    "colors": [
+     "Black & Grey",
+     "Brown",
+     "Grey & Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-forma": {
+    "handle": "osaki-forma",
+    "price_usd": 3499.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-grand-duo-4d": {
+    "handle": "osaki-ai-grand-duo-4d-4d-massage-chair",
+    "price_usd": 11999.0,
+    "colors": [
+     "Brown",
+     "Beige",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-highpointe-4d": {
+    "handle": "osaki-os-highpointe-4d-massage-chair",
+    "price_usd": 4999.0,
+    "colors": [
+     "Blue",
+     "Dark Brown",
+     "Black",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-hypnos-4d-pro-ai": {
+    "handle": "osaki-hypnos-4d-pro-ai",
+    "price_usd": 11999.0,
+    "colors": [
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-kairos-duo-massage-chair": {
+    "handle": "osaki-kairos-duo",
+    "price_usd": 5999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-maestro-le-2": {
+    "handle": "osaki-4d-maestro-le-2-0-massage-chair",
+    "price_usd": 7999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Beige"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove (Installation -$275)"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-manhattan-duo-massage-chair": {
+    "handle": "osaki-4d-manhattan-duo",
+    "price_usd": 7999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year (3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-milan-3d-recliner": {
+    "handle": "osaki-milan-3d-recliner",
+    "price_usd": 2499.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Gray",
+     "Golden Chestnut"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-nexus-4d-japan": {
+    "handle": "osaki-jp-nexus-4d-japan",
+    "price_usd": 5999.0,
+    "colors": [
+     "Taupe",
+     "Brown",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-nova-ii": {
+    "handle": "osaki-nova-ii",
+    "price_usd": 5499.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-oasis": {
+    "handle": "osaki-oasis",
+    "price_usd": 2999.0,
+    "colors": [
+     "Taupe",
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-op-4d-master-chair": {
+    "handle": "osaki-op-4d-master-massage-chair",
+    "price_usd": 7999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove -$275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-op-ai-xrest-4d": {
+    "handle": "osaki-op-ai-xrest-4d-plus-massage-chair",
+    "price_usd": 8499.0,
+    "colors": [
+     "Black",
+     "Taupe",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside- Free",
+       "White Glove(Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-os-3d-hamilton-le": {
+    "handle": "osaki-os-3d-hamilton-le",
+    "price_usd": 2199.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Part/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-os-4000xt": {
+    "handle": "osaki-os-4000xt",
+    "price_usd": 4799.0,
+    "colors": [
+     "Taupe",
+     "Brown",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor)2&3 Year(Part Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-os-4d-achilles": {
+    "handle": "osaki-4d-achilles",
+    "price_usd": 2999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-os-ai-vera-4d": {
+    "handle": "osaki-os-ai-vera-4d",
+    "price_usd": 7999.0,
+    "colors": [
+     "Taupe",
+     "Brown",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-os-atai": {
+    "handle": "osaki-os-atai",
+    "price_usd": 3999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-os-champ": {
+    "handle": "osaki-os-champ",
+    "price_usd": 1299.0,
+    "colors": [
+     "Brown & Beige",
+     "Cream & Taupe",
+     "Black & Brown",
+     "Black & Grey"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Part Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-os-monarch": {
+    "handle": "osaki-os-monarch",
+    "price_usd": 1799.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-os-pro-3d-admiral-ii": {
+    "handle": "osaki-os-pro-admiral-ii",
+    "price_usd": 2999.0,
+    "colors": [
+     "Black & Silver",
+     "Brown",
+     "Taupe",
+     "Gray"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Part Only)-Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-os-pro-3d-tecno": {
+    "handle": "osaki-os-pro-3d-tecno",
+    "price_usd": 1999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-os-pro-maestro-4d": {
+    "handle": "osaki-os-pro-maestro-4d",
+    "price_usd": 8999.0,
+    "colors": [
+     "Black & Silver",
+     "Navy",
+     "Brown",
+     "Beige",
+     "Burgundy",
+     "Black & Gold",
+     "Pink"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-os-pro-maestro-le": {
+    "handle": "osaki-os-pro-maestro-le",
+    "price_usd": 8999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Beige"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-os-pro-soho-ii": {
+    "handle": "osaki-os-pro-soho-ii",
+    "price_usd": 1999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-platinum-avalon": {
+    "handle": "osaki-platinum-avalon",
+    "price_usd": 8999.0,
+    "colors": [
+     "Black",
+     "Beige",
+     "Brown & Pink",
+     "Navy",
+     "Red",
+     "New Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-platinum-escape-4d": {
+    "handle": "osaki-platinum-escape-4d",
+    "price_usd": 15999.0,
+    "colors": [
+     "Black",
+     "Taupe",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove -$275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-platinum-horizon-4d-pro": {
+    "handle": "osaki-platinum-horizon-4d-pro-massage-chair",
+    "price_usd": 10999.0,
+    "colors": [
+     "Taupe",
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-platinum-sapphire-4d": {
+    "handle": "osaki-sapphire-4d-sonic-wave",
+    "price_usd": 13999.0,
+    "colors": [
+     "Beige",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-platinum-solis-4d": {
+    "handle": "osaki-platinum-solis-4d",
+    "price_usd": 11999.0,
+    "colors": [
+     "Black",
+     "Taupe",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-platinum-vanguard-duo-4d": {
+    "handle": "osaki-4d-vanguard-duo",
+    "price_usd": 15999.0,
+    "colors": [
+     "Brown",
+     "Black",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-pro-4d-epic-le": {
+    "handle": "osaki-pro-4d-epic-le",
+    "price_usd": 4999.0,
+    "colors": [
+     "Taupe",
+     "Brown",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-pro-duomax-4d-3d": {
+    "handle": "osaki-os-pro-4d-duomax",
+    "price_usd": 12999.0,
+    "colors": [
+     "Brown",
+     "Taupe",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-pro-os-4d-paragon": {
+    "handle": "osaki-pro-os-4d-paragon",
+    "price_usd": 2499.0,
+    "colors": [
+     "Black",
+     "Dark Brown",
+     "Beige"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "3 Year Standard (1yr Parts/Labor & 2 Additional Year Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-pro-quest-3d": {
+    "handle": "osaki-pro-quest-3d",
+    "price_usd": 4499.0,
+    "colors": [
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-pro-vivant-5d": {
+    "handle": "pro-vivant-5d",
+    "price_usd": 9999.0,
+    "colors": [
+     "Black",
+     "Taupe",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-signature-ii": {
+    "handle": "osaki-signature-ii",
+    "price_usd": 6999.0,
+    "colors": [
+     "Black/Grey",
+     "Brown/Beige",
+     "Beige/White"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-solo-flex-4d": {
+    "handle": "osaki-ai-solo-flex-4d-massage-chair",
+    "price_usd": 3499.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-somnus-4d-duoflex-ai": {
+    "handle": "osaki-somnus-4d-duoflex-ai",
+    "price_usd": 13999.0,
+    "colors": [
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-trion-flex-duo-massage-chair": {
+    "handle": "osaki-trion-flex-duo-4d-3d-massage-chair",
+    "price_usd": 9999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-ultima-4d-chair": {
+    "handle": "osaki-op-4d-ultima",
+    "price_usd": 2999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Beige"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-vibe-4d": {
+    "handle": "osaki-vibe-4d-massage-chair",
+    "price_usd": 3299.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Part/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-vista-4d": {
+    "handle": "osaki-vista-4d",
+    "price_usd": 9999.0,
+    "colors": [
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-ziva": {
+    "handle": "osaki-ziva",
+    "price_usd": 1799.0,
+    "colors": [
+     "Brown",
+     "Taupe",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "package-deal-cleaner-massage-chair-cover": {
+    "handle": "package-deal-cleaner-massage-chair-cover",
+    "price_usd": null,
+    "colors": [],
+    "options": [
+     [
+      "Chair Cover Style",
+      [
+       "Standard (No Brand)",
+       "Titan",
+       "Osaki"
+      ]
+     ]
+    ]
+   },
+   "pinnacle-5d-duoflex-ai": {
+    "handle": "pinnacle-5d-duoflex-ai",
+    "price_usd": 16999.0,
+    "colors": [
+     "Brown",
+     "Black",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "shogun-duo-4d-massage-chair": {
+    "handle": "kanji-4d-shogun-duo",
+    "price_usd": 14999.0,
+    "colors": [
+     "Black",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "tesoro-3d": {
+    "handle": "tesoro-3d",
+    "price_usd": 5499.0,
+    "colors": [
+     "Black",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "therabed-v2": {
+    "handle": "therabed-v2",
+    "price_usd": 3999.0,
+    "colors": [
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "ti-h7": {
+    "handle": "ti-h7",
+    "price_usd": 1499.0,
+    "colors": [
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Part/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "ti-regal": {
+    "handle": "ti-regal",
+    "price_usd": 2999.0,
+    "colors": [
+     "Grey",
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "ti-royale": {
+    "handle": "ti-royale",
+    "price_usd": 2499.0,
+    "colors": [
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-3d-prestige": {
+    "handle": "titan-3d-prestige",
+    "price_usd": 4999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-3d-quantum": {
+    "handle": "titan-3d-quantum",
+    "price_usd": 1799.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Globe Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-4d-ion-rt5653": {
+    "handle": "titan-4d-ion-rt5653",
+    "price_usd": 2999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-arcadia-3d-le": {
+    "handle": "arcadia-3d-le",
+    "price_usd": 3999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-axiom-le-s50": {
+    "handle": "titan-axiom-le",
+    "price_usd": 1399.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-ecabin-3d-massage-chair": {
+    "handle": "titan-ecabin-3d",
+    "price_usd": 5999.0,
+    "colors": [
+     "Black",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-forge": {
+    "handle": "titan-forge",
+    "price_usd": 3999.0,
+    "colors": [
+     "Black",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-gemini": {
+    "handle": "titan-gemini",
+    "price_usd": 2999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-ignite-sync": {
+    "handle": "titan-ignite-sync",
+    "price_usd": 1999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-malibu-sync": {
+    "handle": "titan-malibu-sync",
+    "price_usd": 5999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-nido": {
+    "handle": "titan-nido",
+    "price_usd": 1899.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-plantaris": {
+    "handle": "titan-plantaris",
+    "price_usd": 6999.0,
+    "colors": [
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-premium-fleetwood-ii": {
+    "handle": "titan-premium-fleetwood-ii",
+    "price_usd": 6999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year (3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "titan-pro-3d-liberty": {
+    "handle": "titan-pro-3d-liberty",
+    "price_usd": 2999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-pro-3d-nexa": {
+    "handle": "titan-pro-3d-nexa",
+    "price_usd": 3999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-pro-3d-prestige-le": {
+    "handle": "titan-pro-3d-prestige-le",
+    "price_usd": 4999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-pro-4d-aria": {
+    "handle": "titan-pro-4d-aria",
+    "price_usd": 8999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-pro-4d-astro": {
+    "handle": "titan-pro-4d-astro",
+    "price_usd": 4499.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-pro-4d-endor": {
+    "handle": "titan-pro-4d-endor-massage-chair",
+    "price_usd": 2999.0,
+    "colors": [
+     "Taupe",
+     "Brown",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-pro-acro-3d": {
+    "handle": "titan-pro-acro-3d",
+    "price_usd": 4999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-pro-cura-4d": {
+    "handle": "titan-pro-cura-4d",
+    "price_usd": 8999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-pro-m2": {
+    "handle": "titan-pro-m2",
+    "price_usd": 2999.0,
+    "colors": [
+     "Taupe",
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-pro-vigor-4d": {
+    "handle": "titan-vigor-4d",
+    "price_usd": 2999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year (3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "titan-rejuv-4d-chair": {
+    "handle": "titan-rejuv-4d-massage-chair",
+    "price_usd": 2999.0,
+    "colors": [
+     "Brown",
+     "Blue",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-remedy-4d": {
+    "handle": "titan-remedy-4d",
+    "price_usd": 3999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-telos": {
+    "handle": "titan-telos",
+    "price_usd": 1999.0,
+    "colors": [
+     "Brown",
+     "Taupe",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-ti-reflex-3d": {
+    "handle": "titan-ti-reflex-3d",
+    "price_usd": 1999.0,
+    "colors": [
+     "Brown",
+     "Black",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-tp-cosmo": {
+    "handle": "titan-tp-cosmo",
+    "price_usd": 1499.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-tp-epic-4d": {
+    "handle": "titan-tp-epic-4d",
+    "price_usd": 3999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-v03-cabinet": {
+    "handle": "titan-v03-cabinet",
+    "price_usd": 2274.0,
+    "colors": [
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delievery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Option",
+      [
+       "Chair",
+       "Payment box",
+       "2 Chairs + 1 Payment Box"
+      ]
+     ]
+    ]
+   },
+   "tp-4d-8500-max": {
+    "handle": "tp-4d-8500-max",
+    "price_usd": 8999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "tp-ronin-4d": {
+    "handle": "tp-ronin-4d",
+    "price_usd": 8999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "ultra-2": {
+    "handle": "titan-ultra-2",
+    "price_usd": 4999.0,
+    "colors": [
+     "Taupe",
+     "Dark Brown",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "ventura-3d": {
+    "handle": "ventura-3d",
+    "price_usd": 5999.0,
+    "colors": [
+     "Taupe",
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "virtus": {
+    "handle": "virtus",
+    "price_usd": 9999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "zena-vending-chair": {
+    "handle": "zena-vending-chair",
+    "price_usd": 2999.0,
+    "colors": [
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "3 Year (Parts Only) - Free"
+      ]
+     ]
+    ]
+   },
+   "zena-vending-chair-fence": {
+    "handle": "zena-vending-chair-fence",
+    "price_usd": 599.0,
+    "colors": [],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free"
+      ]
+     ]
+    ]
+   },
+   "zena-vending-chair-nayax-box": {
+    "handle": "zena-vending-chair-nayax-box",
+    "price_usd": 2499.0,
+    "colors": [],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free"
+      ]
+     ]
+    ]
+   },
+   "zena-vending-chair-two-nayax-box-one-bundle": {
+    "handle": "zena-vending-chair-two-nayax-box-one-bundle",
+    "price_usd": 6999.0,
+    "colors": [
+     "Two Black + Nayax Box",
+     "Two Brown + Nayax Box",
+     "One Black + One Brown + Nayax Box"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "3 Year (Parts Only) - Free"
+      ]
+     ]
+    ]
+   }
+  },
+  "OSAKIMASSAGE": {
+   "3d-drift": {
+    "handle": "3d-drift",
+    "price_usd": 3999.0,
+    "colors": [
+     "Taupe",
+     "Dark Brown",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "4d-advent": {
+    "handle": "4d-advent",
+    "price_usd": 7999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "4d-panorama": {
+    "handle": "4d-panorama",
+    "price_usd": 8999.0,
+    "colors": [
+     "Brown",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "4d-zion": {
+    "handle": "4d-zion",
+    "price_usd": 10499.0,
+    "colors": [
+     "Taupe",
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "ador-3d-allure": {
+    "handle": "3d-ador-allure",
+    "price_usd": 4999.0,
+    "colors": [
+     "Black & Charcoal",
+     "Black & Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "ai-3d-envy": {
+    "handle": "ai-3d-envy",
+    "price_usd": 5999.0,
+    "colors": [
+     "Beige",
+     "Brown",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "ai-monarch-le-massage-chair": {
+    "handle": "osaki-monarch-le",
+    "price_usd": 3999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "amamedic-3d-astoria": {
+    "handle": "amamedic-astoria",
+    "price_usd": 5999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "amamedic-ai-revive-4d": {
+    "handle": "amamedic-revive",
+    "price_usd": 7999.0,
+    "colors": [
+     "Brown",
+     "Beige",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "amamedic-haven-4d": {
+    "handle": "amamedic-haven",
+    "price_usd": 4499.0,
+    "colors": [
+     "Brown",
+     "Taupe",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "amamedic-hilux-4d": {
+    "handle": "amamedic-hilux-4d",
+    "price_usd": 4999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year (3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "amamedic-q7": {
+    "handle": "amamedic-q7",
+    "price_usd": 999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "grande-xl-big-tall-massage-chair": {
+    "handle": "grande-xl-big-and-tall-up-to-375lbs-6-5",
+    "price_usd": 2499.0,
+    "colors": [
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "kanji-sonoma-4d": {
+    "handle": "kanji-sonoma-4d",
+    "price_usd": 9999.0,
+    "colors": [
+     "Black",
+     "Cream & Brown",
+     "Black & Tan"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "massage-chair-cover": {
+    "handle": "massage-chair-cover",
+    "price_usd": null,
+    "colors": [],
+    "options": [
+     [
+      "Style",
+      [
+       "Standard (No Brand)",
+       "Titan",
+       "Osaki"
+      ]
+     ]
+    ]
+   },
+   "os-3d-ai-vito-massage-chair": {
+    "handle": "os-3d-vito",
+    "price_usd": 1999.0,
+    "colors": [
+     "Taupe",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "os-3d-aspire": {
+    "handle": "os-3d-aspire",
+    "price_usd": 5499.0,
+    "colors": [
+     "Taupe",
+     "Brown",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "os-bliss-vl": {
+    "handle": "os-bliss-vl",
+    "price_usd": 699.0,
+    "colors": [
+     "Taupe",
+     "Brown",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "os-tao-3d": {
+    "handle": "os-tao-3d",
+    "price_usd": 4299.0,
+    "colors": [
+     "Black",
+     "Beige"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Part Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-3d-4000le": {
+    "handle": "osaki-3d-4000le",
+    "price_usd": 4999.0,
+    "colors": [
+     "Black",
+     "Taupe",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-3d-champ-ii": {
+    "handle": "os-3d-champ-ii-1",
+    "price_usd": 3999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-3d-dreamer-v2": {
+    "handle": "osaki-3d-dreamer-v2",
+    "price_usd": 3299.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-4d-3d-orion-duo-mech": {
+    "handle": "4d-orion-duo-mech",
+    "price_usd": 9999.0,
+    "colors": [
+     "Taupe",
+     "Brown",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-4d-bravo-duo": {
+    "handle": "osaki-4d-bravo-duo-mech",
+    "price_usd": 4999.0,
+    "colors": [
+     "Beige",
+     "Brown",
+     "Black",
+     "Blue"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-4d-helix-le": {
+    "handle": "osaki-helix-le",
+    "price_usd": 3499.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-4d-optim": {
+    "handle": "osaki-4d-optim",
+    "price_usd": 2999.0,
+    "colors": [
+     "Taupe",
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-aeris-4d-duo": {
+    "handle": "osaki-aeris-4d-duo",
+    "price_usd": 4499.0,
+    "colors": [
+     "Taupe",
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts) - Free"
+      ]
+     ]
+    ]
+   },
+   "osaki-ai-4d-yoga-flex": {
+    "handle": "osaki-4d-yogaflex",
+    "price_usd": 3999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-ai-apex-5d-4d-duo": {
+    "handle": "osaki-ai-apex-duo",
+    "price_usd": 12999.0,
+    "colors": [
+     "Taupe",
+     "Brown",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-ai-vivo-duo-4d-2d": {
+    "handle": "os-ai-vivo-4d-2d",
+    "price_usd": 12999.0,
+    "colors": [
+     "Black",
+     "Beige",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-atlas-xl": {
+    "handle": "atlas-xl",
+    "price_usd": 5999.0,
+    "colors": [
+     "Taupe",
+     "Brown",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-bravo-duo-flex-chair": {
+    "handle": "osaki-4d-bravo-duo-flex",
+    "price_usd": 6999.0,
+    "colors": [
+     "Beige",
+     "Brown",
+     "Black",
+     "Blue"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-duke-xl-4d": {
+    "handle": "duke-xl-4d",
+    "price_usd": 6999.0,
+    "colors": [
+     "Black",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "2 Year Extended (Parts/Labor)- (Free 2 Yrs Warranty 🎁)"
+      ]
+     ]
+    ]
+   },
+   "osaki-duomax-se-massage-chair": {
+    "handle": "duomax-se",
+    "price_usd": 13999.0,
+    "colors": [
+     "Midnight Black",
+     "Stormy Grey",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-emperor-ii": {
+    "handle": "emperor-ii",
+    "price_usd": 10999.0,
+    "colors": [
+     "Black & Grey",
+     "Brown",
+     "Grey & Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor)2&3 Year(Part Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-forma": {
+    "handle": "osaki-forma",
+    "price_usd": 3499.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-grand-duo-4d": {
+    "handle": "grand-duo-4d-4d",
+    "price_usd": 11999.0,
+    "colors": [
+     "Brown",
+     "Beige",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-highpointe-4d": {
+    "handle": "osaki-os-highpointe-4d",
+    "price_usd": 4999.0,
+    "colors": [
+     "Blue",
+     "Dark Brown",
+     "Black",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-hypnos-4d-pro-ai": {
+    "handle": "osaki-hypnos-4d-pro-ai",
+    "price_usd": 11999.0,
+    "colors": [
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-kairos-duo-massage-chair": {
+    "handle": "osaki-5d-4d-kairos-duo",
+    "price_usd": 5999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-maestro-le-2": {
+    "handle": "osaki-4d-maestro-le-2-0",
+    "price_usd": 7999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Beige"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove (Installation -$275)"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-manhattan-duo-massage-chair": {
+    "handle": "4d-manhattan-duo-mech",
+    "price_usd": 7999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year (3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-milan-3d-recliner": {
+    "handle": "osaki-milan-3d-recliner-relax-chair",
+    "price_usd": 2499.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Gray",
+     "Golden Chestnut"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-nexus-4d-japan": {
+    "handle": "jp-nexus-4d",
+    "price_usd": 5999.0,
+    "colors": [
+     "Taupe",
+     "Brown",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-nova-ii": {
+    "handle": "osaki-nova-ii",
+    "price_usd": 1899.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-oasis": {
+    "handle": "osaki-oasis",
+    "price_usd": 2499.0,
+    "colors": [
+     "Taupe",
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-op-4d-master-chair": {
+    "handle": "op-4d-master",
+    "price_usd": 7999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts) with free package"
+      ]
+     ]
+    ]
+   },
+   "osaki-op-ai-xrest-4d": {
+    "handle": "op-ai-xrest-4d",
+    "price_usd": 8499.0,
+    "colors": [
+     "Black",
+     "Taupe",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside- Free",
+       "White Glove(Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-os-3d-hamilton-le": {
+    "handle": "osaki-os-3d-hamilton-le",
+    "price_usd": 5499.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Part/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-os-4000xt": {
+    "handle": "osaki-os-4000xt",
+    "price_usd": 4799.0,
+    "colors": [
+     "Taupe",
+     "Brown",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor)2&3 Year(Part Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-os-4d-achilles": {
+    "handle": "osaki-4d-achilles",
+    "price_usd": 6999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-os-ai-vera-4d": {
+    "handle": "osaki-os-ai-vera-4d",
+    "price_usd": 7999.0,
+    "colors": [
+     "Taupe",
+     "Brown",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-os-champ": {
+    "handle": "osaki-os-champ",
+    "price_usd": 1299.0,
+    "colors": [
+     "Brown & Beige",
+     "Cream & Taupe",
+     "Black & Brown",
+     "Black & Grey"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Part Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-os-pro-maestro-4d": {
+    "handle": "osaki-os-pro-maestro",
+    "price_usd": 8999.0,
+    "colors": [
+     "Black & Silver",
+     "Brown",
+     "Beige"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-os-pro-maestro-le": {
+    "handle": "osaki-os-pro-maestro-le",
+    "price_usd": 8999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Beige"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-platinum-avalon": {
+    "handle": "osaki-platinum-avalon",
+    "price_usd": 8999.0,
+    "colors": [
+     "Black",
+     "Beige",
+     "New Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-platinum-escape-4d": {
+    "handle": "osaki-platinum-escape-4d",
+    "price_usd": 15999.0,
+    "colors": [
+     "Black",
+     "Taupe",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove -$275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-platinum-horizon-4d-pro": {
+    "handle": "horizon-4d-pro",
+    "price_usd": 10999.0,
+    "colors": [
+     "Taupe",
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-platinum-sapphire-4d": {
+    "handle": "4d-sapphire",
+    "price_usd": 13999.0,
+    "colors": [
+     "Beige",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-platinum-vanguard-duo-4d": {
+    "handle": "osaki-4d-vanguard-duo",
+    "price_usd": 15999.0,
+    "colors": [
+     "Brown",
+     "Black",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-pro-4d-epic-le": {
+    "handle": "pro-4d-epic-le",
+    "price_usd": 4999.0,
+    "colors": [
+     "Taupe",
+     "Brown",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-pro-duomax-4d-3d": {
+    "handle": "os-pro-4d-duomax",
+    "price_usd": 12999.0,
+    "colors": [
+     "Brown",
+     "Taupe",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-pro-os-4d-paragon": {
+    "handle": "osaki-pro-os-4d-paragon",
+    "price_usd": 6999.0,
+    "colors": [
+     "Black",
+     "Dark Brown",
+     "Beige"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "3 Year Standard (1yr Parts/Labor & 2 Additional Year Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-pro-quest-3d": {
+    "handle": "osaki-pro-quest-3d",
+    "price_usd": 4499.0,
+    "colors": [
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-pro-vivant-5d": {
+    "handle": "pro-vivant-5d",
+    "price_usd": 9999.0,
+    "colors": [
+     "Black",
+     "Taupe",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-signature-ii": {
+    "handle": "osaki-signature-ii",
+    "price_usd": 1999.0,
+    "colors": [
+     "Black/Grey",
+     "Brown/Beige",
+     "Beige/White"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-solo-flex-4d": {
+    "handle": "osaki-solo-flex",
+    "price_usd": 7999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-somnus-4d-duoflex-ai": {
+    "handle": "osaki-somnus-4d-duoflex-ai",
+    "price_usd": 13999.0,
+    "colors": [
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-trion-flex-duo-massage-chair": {
+    "handle": "osaki-trion-flex-duo-4d-3d",
+    "price_usd": 9999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-ultima-4d-chair": {
+    "handle": "osaki-op-4d-ultima",
+    "price_usd": 4999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Beige"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "osaki-vibe-4d": {
+    "handle": "vibe-4d",
+    "price_usd": 5999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Part/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-vista-4d": {
+    "handle": "osaki-vista-4d",
+    "price_usd": 9999.0,
+    "colors": [
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "osaki-ziva": {
+    "handle": "osaki-ziva",
+    "price_usd": 1799.0,
+    "colors": [
+     "Brown",
+     "Taupe",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "pinnacle-5d-duoflex-ai": {
+    "handle": "pinnacle-duo-flex",
+    "price_usd": 16999.0,
+    "colors": [
+     "Brown",
+     "Black",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "shogun-duo-4d-massage-chair": {
+    "handle": "kanji-4d-shogun-duo",
+    "price_usd": 14999.0,
+    "colors": [
+     "Black",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "tesoro-3d": {
+    "handle": "tesoro-3d",
+    "price_usd": 5499.0,
+    "colors": [
+     "Black",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "ti-h7": {
+    "handle": "ti-h7",
+    "price_usd": 1499.0,
+    "colors": [
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Part/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "ti-regal": {
+    "handle": "ti-regal",
+    "price_usd": 2999.0,
+    "colors": [
+     "Grey",
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "ti-royale": {
+    "handle": "ti-royale",
+    "price_usd": 2499.0,
+    "colors": [
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-3d-quantum": {
+    "handle": "titan-3d-quantum",
+    "price_usd": 1999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Globe Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-4d-ion-rt5653": {
+    "handle": "ion",
+    "price_usd": 6999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-arcadia-3d-le": {
+    "handle": "arcadia-3d-le",
+    "price_usd": 3999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-axiom-le-s50": {
+    "handle": "titan-axiom-le",
+    "price_usd": 3999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-ecabin-3d-massage-chair": {
+    "handle": "titan-ecabin-3d",
+    "price_usd": 5999.0,
+    "colors": [
+     "Black",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-forge": {
+    "handle": "titan-forge",
+    "price_usd": 3999.0,
+    "colors": [
+     "Black",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-gemini": {
+    "handle": "titan-gemini",
+    "price_usd": 2999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-ignite-sync": {
+    "handle": "titan-ignite-sync",
+    "price_usd": 5999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-malibu-sync": {
+    "handle": "titan-malibu-sync",
+    "price_usd": 1499.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-nido": {
+    "handle": "titan-nido",
+    "price_usd": 5999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-plantaris": {
+    "handle": "titan-plantaris",
+    "price_usd": 6999.0,
+    "colors": [
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-pro-3d-liberty": {
+    "handle": "titan-pro-3d-liberty",
+    "price_usd": 2999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-pro-3d-nexa": {
+    "handle": "titan-pro-3d-nexa",
+    "price_usd": 3999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-pro-3d-prestige-le": {
+    "handle": "titan-pro-3d-prestige-le",
+    "price_usd": 4999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-pro-4d-aria": {
+    "handle": "titan-pro-4d-aria",
+    "price_usd": 8999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-pro-4d-astro": {
+    "handle": "titan-pro-4d-astro",
+    "price_usd": 2699.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-pro-4d-endor": {
+    "handle": "pro-4d-endor",
+    "price_usd": 7999.0,
+    "colors": [
+     "Taupe",
+     "Brown",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-pro-acro-3d": {
+    "handle": "titan-pro-acro-3d",
+    "price_usd": 4999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-pro-cura-4d": {
+    "handle": "titan-pro-cura-4d",
+    "price_usd": 2799.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-pro-m2": {
+    "handle": "titan-pro-m2",
+    "price_usd": 2999.0,
+    "colors": [
+     "Taupe",
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-rejuv-4d-chair": {
+    "handle": "titan-rejuv-4d",
+    "price_usd": 2999.0,
+    "colors": [
+     "Brown",
+     "Blue",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-remedy-4d": {
+    "handle": "titan-remedy-4d",
+    "price_usd": 3999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation) - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-ti-reflex-3d": {
+    "handle": "ti-reflex",
+    "price_usd": 6999.0,
+    "colors": [
+     "Brown",
+     "Black",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-tp-cosmo": {
+    "handle": "titan-tp-cosmo",
+    "price_usd": 1499.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-tp-epic-4d": {
+    "handle": "titan-tp-epic-4d-1",
+    "price_usd": 3999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "titan-v03-cabinet": {
+    "handle": "titan-v03-cabinet",
+    "price_usd": 2999.0,
+    "colors": [
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delievery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "tp-4d-8500-max": {
+    "handle": "tp-4d-8500-max",
+    "price_usd": 8999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "tp-ronin-4d": {
+    "handle": "tp-ronin-4d",
+    "price_usd": 8999.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery (Installation)- $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year(Parts/Labor) 2&3 Year(Parts Only) - Free",
+       "1 Year Extended(Parts/Labor) - $249.95",
+       "2 Year Extended(Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "ultra-2": {
+    "handle": "ultra-2",
+    "price_usd": 4999.0,
+    "colors": [
+     "Taupe",
+     "Dark Brown",
+     "Black"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free",
+       "White Glove Delivery - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "ventura-3d": {
+    "handle": "ventura-3d",
+    "price_usd": 1999.0,
+    "colors": [
+     "Taupe",
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "1 Year (Parts/Labor) 2&3 Year (Parts Only) - Free",
+       "1 Year Extended (Parts/Labor) - $249.95",
+       "2 Year Extended (Parts/Labor) - $349.95"
+      ]
+     ]
+    ]
+   },
+   "virtus": {
+    "handle": "virtus",
+    "price_usd": 3499.0,
+    "colors": [
+     "Black",
+     "Brown",
+     "Taupe"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside - Free",
+       "White Glove - $275"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "5 Year(3 Years Full Service & Additional 2 Years Parts)"
+      ]
+     ]
+    ]
+   },
+   "zena-vending-chair": {
+    "handle": "zena-vending-chair",
+    "price_usd": 2999.0,
+    "colors": [
+     "Black",
+     "Brown"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "3 Year (Parts Only) - Free"
+      ]
+     ]
+    ]
+   },
+   "zena-vending-chair-fence": {
+    "handle": "zena-vending-chair-fence",
+    "price_usd": 599.0,
+    "colors": [],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free"
+      ]
+     ]
+    ]
+   },
+   "zena-vending-chair-nayax-box": {
+    "handle": "zena-vending-chair-nayax-box",
+    "price_usd": 2499.0,
+    "colors": [],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free"
+      ]
+     ]
+    ]
+   },
+   "zena-vending-chair-two-nayax-box-one-bundle": {
+    "handle": "zena-vending-chair-two-nayax-box-one-bundle",
+    "price_usd": 6999.0,
+    "colors": [
+     "Two Black + Nayax Box",
+     "Two Brown + Nayax Box",
+     "One Black + One Brown + Nayax Box"
+    ],
+    "options": [
+     [
+      "Delivery",
+      [
+       "Curbside Delivery - Free"
+      ]
+     ],
+     [
+      "Warranty",
+      [
+       "3 Year (Parts Only) - Free"
+      ]
+     ]
+    ]
+   }
+  }
+ }
+}

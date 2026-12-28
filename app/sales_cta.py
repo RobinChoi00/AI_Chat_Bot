@@ -38,8 +38,13 @@ def product_page_url(domain: str, handle: str) -> Optional[str]:
     handle = (handle or "").strip().strip("/")
     if not handle:
         return None
+    from sales_storefronts import store_handle
+
+    listed = store_handle(domain, handle)
+    if not listed:
+        return None
     base = get_storefront_base_url(domain).rstrip("/")
-    return f"{base}/products/{handle}"
+    return f"{base}/products/{listed}"
 
 
 def financing_page_url(domain: str, *, product_url: Optional[str] = None) -> Optional[str]:
@@ -88,7 +93,9 @@ def showroom_phone(domain: str = "") -> str:
         from config import SALES_PHONE_BY_DOMAIN  # type: ignore
     except Exception:
         return "+1-888-501-5988"
-    lowered = (domain or "").lower()
+    from sales_storefronts import contact_domain
+
+    lowered = contact_domain(domain or "").lower()
     if "titanchair" in lowered or "osakichair" in lowered:
         return str(SALES_PHONE_BY_DOMAIN.get("titanchair") or "")
     if "osakimassage" in lowered:

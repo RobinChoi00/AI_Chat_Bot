@@ -87,6 +87,11 @@ when `button_N_url` is set.
 Each Decision branch → same API call with `contact_id`, `session_id`,
 `domain=osakiusa.com`, plus `message` and/or `payload` as above → Send reply → loop.
 
+On another storefront, add `?store=titanchair.com` or `?store=osakimassagechair.com` to the
+turn URL of the copied Flow (or send `page_url`). That site's prices, stock and product links
+are then used, and the chat is filed under it. Without either, the shopper gets OsakiUSA
+prices. The showroom phone follows `domain`.
+
 ## 4. Server `.env` (no extra Tidio fee)
 
 On EC2 `~/AI_Chat_Bot/.env` (then `docker compose up -d backend`):

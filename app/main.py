@@ -1138,14 +1138,17 @@ async def app_lifespan(_app: FastAPI):
         from ringcentral_router import start_event_worker, stop_event_worker  # type: ignore
 
     from warranty_notification_jobs import start_notification_worker, stop_notification_worker
+    from sales_storefronts import start_store_refresh, stop_store_refresh
 
     start_event_worker()
     try:
         start_notification_worker()
+        start_store_refresh()
         from warranty_embeddings import warmup_semantic_index
         warmup_semantic_index()  # Explicit opt-in; default startup makes no embedding requests.
         yield
     finally:
+        stop_store_refresh()
         try:
             stop_notification_worker()
         finally:

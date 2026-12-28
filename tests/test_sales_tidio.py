@@ -366,7 +366,7 @@ def test_only_authenticated_operator_webhook_confirms_staff_response(client):
         assert db.query(CustomerJourneyEvent).filter_by(surface='sales', stage='handoff', event='completed').count() == 1
 
 
-def test_titan_store_marker_is_tracked_while_the_answer_stays_on_osakiusa(client):
+def test_titan_store_marker_answers_with_titan_prices_and_keeps_the_flow_phone(client):
     response = client.post(
         '/api/v1/sales/tidio/turn?store=https://www.titanchair.com/pages/showroom',
         json={'session_id': 'titan-tracked', 'domain': 'osakiusa.com', 'message': 'Where is the showroom?'},
@@ -382,6 +382,16 @@ def test_titan_store_marker_is_tracked_while_the_answer_stays_on_osakiusa(client
         json={'session_id': 'titan-tracked', 'domain': 'osakiusa.com', 'page_url': 'https://titanchair.com/products/example', 'message': 'Saturday afternoon'},
     )
     assert followed.status_code == 200
+
+
+@pytest.mark.parametrize('store, price', [('osakiusa.com', '$8,999'), ('titanchair.com', '$8,999'), ('osakimassagechair.com', '$2,799')])
+def test_a_copied_flow_answers_with_the_price_and_link_of_the_site_it_is_on(client, store, price):
+    response = client.post(
+        f'/api/v1/sales/tidio/turn?store={store}',
+        json={'session_id': f'price-{store}', 'domain': 'osakiusa.com', 'message': 'how much is the Titan Pro Cura 4D?'},
+    )
+    assert response.status_code == 200
+    assert price in response.json()['reply'] and f'https://{store}/products/' in response.json()['reply']
 
 
 def test_tidio_turn_cannot_reassign_another_stores_existing_session(client):

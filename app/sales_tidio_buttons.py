@@ -29,6 +29,7 @@ _MAX_BUTTONS = max(1, min(8, int(os.getenv("TIDIO_MAX_QUICK_REPLIES", "5"))))
 _PREFIX_PRIORITY: list[tuple[str, int]] = [
     ("open:", 10),
     ("tier:", 10),
+    ("list_more:", 10),
     ("resume:continue", 11),
     ("resume:picks", 11),
     ("resume:", 12),

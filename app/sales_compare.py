@@ -238,8 +238,14 @@ def _aliases_for(product: ProductSpecs) -> frozenset[str]:
     return frozenset(a for a in aliases if a)
 
 
-@lru_cache(maxsize=1)
 def _name_index() -> tuple[_NameCard, ...]:
+    from sales_storefronts import catalog_version
+
+    return _name_index_for(catalog_version())
+
+
+@lru_cache(maxsize=6)
+def _name_index_for(_version: tuple[str, int]) -> tuple[_NameCard, ...]:
     cards: list[_NameCard] = []
     for product in list_active_products():
         tokens = _tokens(product.display_name)

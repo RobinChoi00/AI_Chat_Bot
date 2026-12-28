@@ -46,7 +46,10 @@ _SKIP_TOOLS = frozenset({"policy.medical_scope", "policy.currency_scope", "catal
 # would drop exactly the detail that answers the question, so they go out as written.
 _PUBLISHED_SOURCE_TOOLS = frozenset({
     "support.manual_library", "support.legacy_model", "support.language_unpublished",
-    "support.model_guide", "catalog.accessory_fit", "policy.coupon_code", "policy.sale_sections",
+    "support.model_guide", "catalog.not_listed_here", "catalog.accessory_fit", "policy.coupon_code", "policy.sale_sections",
+    # Whole-catalog lists. FACTS carry at most four fact sheets, so a rewrite named three chairs of
+    # nine and then answered follow-ups from those three.
+    "catalog.feature_list", "catalog.capacity_list", "catalog.standing_width",
 })
 _PUBLISHED_SOURCE_LINKS = re.compile(r"otasupport\.com|find-your-osaki-store", re.I)
 _SKIP_STAGES = frozenset({"handoff", "lead", "warranty", "model_confirm"})
@@ -167,6 +170,10 @@ def _listing_rows() -> dict[str, dict]:
 def _price_lines(product, live) -> list[str]:
     from sales_agent import _fmt_live_price, _fmt_price
 
+    if not product.listed:
+        from sales_storefronts import site_name
+
+        return [f"- Not listed on {site_name()}: this site has no price, availability or product page for it"]
     if live is not None and getattr(live, "price_usd", None) is not None:
         lines = [f"- Current store price (live check): {_fmt_live_price(live, product.price_usd)}"]
     elif product.price_usd is not None:
@@ -193,8 +200,11 @@ def _product_sheet(product, *, domain: str, live) -> str:
     lines.extend(_price_lines(product, live))
     if product.colors:
         lines.append(f"- Colors: {', '.join(product.colors)}")
+    from sales_storefronts import store_options
+
     listing = _listing_rows().get(product.handle) or {"fields": {}, "options": {}}
-    for name, values in listing["options"].items():
+    options = store_options(product.handle)
+    for name, values in (listing["options"] if options is None else options).items():
         lines.append(f"- Purchase options on the product page ({name}): {'; '.join(values)}")
     line = "XL line, designed for " + XL_RANGE if is_xl_line(product) else "standard line, designed for " + STANDARD_RANGE
     lines.append(f"- Height guidance: {line} users (a line-level range, not a per-model measurement)")
@@ -220,8 +230,14 @@ def _product_sheet(product, *, domain: str, live) -> str:
     return "\n".join(lines)
 
 
-@lru_cache(maxsize=8)
 def _catalog_table(domain: str) -> str:
+    from sales_storefronts import catalog_version
+
+    return _catalog_table_for(domain, catalog_version(domain))
+
+
+@lru_cache(maxsize=8)
+def _catalog_table_for(domain: str, _version: tuple[str, int]) -> str:
     from sales_catalog import is_public_browse_pick, list_active_products
     from sales_cta import product_page_url
     from sales_height import is_xl_line
@@ -257,8 +273,14 @@ def _catalog_table(domain: str) -> str:
     return "\n".join(rows)
 
 
-@lru_cache(maxsize=8)
 def _store_facts(domain: str) -> str:
+    from sales_storefronts import contact_domain
+
+    return _store_facts_for(domain, contact_domain(domain))
+
+
+@lru_cache(maxsize=8)
+def _store_facts_for(domain: str, _contact: str) -> str:
     from config import SALES_PHONE, SUPPORT_BUSINESS_HOURS, WARRANTY_BUSINESS_HOURS, WARRANTY_PHONE
     from sales_cta import showroom_phone
     from sales_followups import WARRANTY_EMAIL, WARRANTY_PORTAL
@@ -365,8 +387,10 @@ def _near_miss_product(text: str):
 def _page_product(prefs: dict):
     from sales_compare import product_by_handle
 
+    from sales_storefronts import catalog_handle
+
     handle = str(prefs.get("_page_product_handle") or "").strip()
-    return product_by_handle(handle) if handle else None
+    return product_by_handle(catalog_handle(None, handle)) if handle else None
 
 
 _THIS_CHAIR_RE = re.compile(

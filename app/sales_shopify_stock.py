@@ -378,6 +378,15 @@ def fetch_live_stock(
         logger.info("sales_shopify_stock: credentials missing for %s", store_domain)
         return None
 
+    if handle:
+        from sales_storefronts import store_handle
+
+        # Without this a chair the store doesn't sell could match a similar name there.
+        listed = store_handle(store_domain, handle)
+        if listed is None:
+            return None
+        handle = listed
+
     key = (normalize_storefront_domain(store_domain), shop_domain.lower(), handle.lower(), _norm_title(title or ""))
     ttl = _bounded_env("SALES_STOCK_CACHE_TTL_SECONDS", 30, 0, 300)
     failure_ttl = min(ttl, _bounded_env("SALES_STOCK_FAILURE_CACHE_TTL_SECONDS", 3, 0, 10))

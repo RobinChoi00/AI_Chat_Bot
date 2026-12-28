@@ -82,6 +82,9 @@ class ProductSpecs:
     bluetooth_speakers: str = ""
     body_scanning: str = ""
     feature_sources: tuple[tuple[str, str], ...] = ()
+    # Set per storefront by sales_storefronts; the catalog file alone can't know them.
+    listed: bool = True
+    in_stock: Optional[bool] = None
 
     def as_public_dict(self) -> dict:
         public = {
@@ -89,7 +92,7 @@ class ProductSpecs:
             "catalog_handle": self.handle,
             "vendor": self.vendor,
             "price_usd": self.price_usd,
-            "in_catalog": self.status.lower() == "active",
+            "in_catalog": self.status.lower() == "active" and self.listed,
             "specs": {
                 "massage_mechanism": self.massage_mechanism,
                 "track_type": self.track_type,
@@ -464,12 +467,12 @@ def mentions_non_home_item(text: str) -> bool:
 
 
 def list_home_chairs() -> list[ProductSpecs]:
-    return [product for product in list_active_products() if is_home_chair(product)]
+    return [product for product in list_active_products() if product.listed and is_home_chair(product)]
 
 
 def is_public_browse_pick(product: ProductSpecs) -> bool:
     """True for storefront chairs we may show as anonymous price examples."""
-    if product.status.lower() != "active" or product.price_usd is None or not is_home_chair(product):
+    if product.status.lower() != "active" or not product.listed or product.price_usd is None or not is_home_chair(product):
         return False
     hay = f"{product.title} {product.display_name} {product.handle}".lower()
     if "costco" in hay:
@@ -486,9 +489,21 @@ def color_is_listed(product: ProductSpecs, color: str) -> list[str]:
     return [item for item in product.colors if wanted in item.lower()]
 
 
-@lru_cache(maxsize=1)
 def load_product_index() -> tuple[ProductSpecs, ...]:
-    """One record per Shopify handle, deduplicated across variant rows."""
+    """The catalog with the price, stock and lineup of the storefront being answered."""
+    from sales_storefronts import products_for_store
+
+    return products_for_store(base_product_index())
+
+
+@lru_cache(maxsize=1)
+def active_catalog_handles() -> frozenset[str]:
+    return frozenset(product.handle for product in base_product_index() if product.status.lower() == "active")
+
+
+@lru_cache(maxsize=1)
+def base_product_index() -> tuple[ProductSpecs, ...]:
+    """One record per Shopify handle in the catalog file, deduplicated across variant rows."""
     if not _CSV_PATH.is_file():
         logger.warning("sales_catalog: %s not found", _CSV_PATH)
         return ()

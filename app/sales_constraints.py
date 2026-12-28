@@ -630,7 +630,8 @@ def product_constraint_issues(product, constraints: Mapping[str, str], *, price_
 
     if product is None:
         return ['product_unverified']
-    issues = []
+    # Another storefront's chair can't be bought here, whatever limits it meets.
+    issues = [] if getattr(product, 'listed', True) else ['not_listed']
     cap = constraints.get('budget_max_usd')
     price = price_usd if price_usd is not None else getattr(product, 'price_usd', None)
     if cap and (price is None or float(price) > float(cap)):

@@ -437,12 +437,32 @@ _NOT_LIST_RE = re.compile(
     r"\bsimilar\b|\bmy\s+(?:model|chair)\b|\bapp\b|\b(?:man|woman|person|guy|husband|wife|covers?)\b|\b(?:same|identical)\b|\bcostco\b", re.I)
 
 
-def catalog_list_answer(message: str, previous: str = "") -> Optional[tuple[str, list[ProductSpecs]]]:
-    """"Which models have an SL track?" gets the chairs that publish it, lowest price first.
+LIST_ROWS = 6
 
-    ``previous`` is the last list question, so "which of those are under $4,000" keeps its conditions.
+
+@dataclass(frozen=True)
+class ListPage:
+    text: str
+    shown: list[ProductSpecs]
+    question: str  # The conditions in the customer's words, for the next page and for "which of those…"
+    next_start: int = 0
+    next_count: int = 0
+
+
+def catalog_list_answer(message: str, previous: str = "") -> Optional[tuple[str, list[ProductSpecs]]]:
+    page = catalog_list_page(message, previous)
+    return None if page is None else (page.text, page.shown)
+
+
+def catalog_list_page(message: str, previous: str = "", *, start: int = 0, resumed: bool = False) -> Optional[ListPage]:
+    """"Which models have an SL track?" gets the chairs that publish it, lowest price first and sold-out last.
+
+    ``previous`` is the last list question, so "which of those are under $4,000" keeps its conditions
+    and searches every chair that met them, not only the rows shown. ``resumed`` repeats a saved question.
     """
     raw = (message or "").replace("’", "'")
+    if resumed:
+        return _list_page(raw, raw, start=start)
     if re.search(r"\blooking\s+for\s+(?:the|this)\b", raw, re.I) or _NOT_LIST_RE.search(raw) or re.search(r"\bmanual\b", raw, re.I):
         return None
     if len(raw.split()) > 32:
@@ -454,6 +474,14 @@ def catalog_list_answer(message: str, previous: str = "") -> Optional[tuple[str,
         return None  # The chairs already shown, not the whole catalog.
     if referring:
         raw = f"{raw}. {previous}"
+    return _list_page(raw, raw.strip()[:300])
+
+
+def _sold_out(product: ProductSpecs) -> str:
+    return " · sold out" if product.in_stock is False else ""
+
+
+def _list_page(raw: str, question: str, *, start: int = 0) -> Optional[ListPage]:
     if mentioned_models(raw) or _ADVICE_RE.search(raw) and not re.search(r"\bdoor", raw, re.I):
         return None
     pool = [p for p in list_active_products() if is_public_browse_pick(p) and not re.search(r"\bbed\b|therabed", p.display_name, re.I)]
@@ -467,9 +495,9 @@ def catalog_list_answer(message: str, previous: str = "") -> Optional[tuple[str,
             return None
         ranked = sorted((p for p in pool if value(p)), key=lambda p: ((-value(p)) if highest else value(p), p.price_usd))[:5]
         if ranked:
-            rows = "\n".join(f"- **{p.display_name}** — {_money(p.price_usd)} · {show(p)}" for p in ranked)
-            return (f"Current chairs with {label}:\n{rows}\n\nChairs that don't publish this number are left out. "
-                    "Tell me the user's height and weight, your doorway width or a budget and I'll narrow it down.", ranked[:3])
+            rows = "\n".join(f"- **{p.display_name}** — {_money(p.price_usd)} · {show(p)}{_sold_out(p)}" for p in ranked)
+            return ListPage(f"Current chairs with {label}:\n{rows}\n\nChairs that don't publish this number are left out. "
+                    "Tell me the user's height and weight, your doorway width or a budget and I'll narrow it down.", ranked[:3], question)
     if not _LIST_ASK_RE.search(raw):
         return None
     if re.search(r"\blift\s+(?:function|model|chair|assist)|\bin\s+a\s+lift\b", raw, re.I):
@@ -477,23 +505,35 @@ def catalog_list_answer(message: str, previous: str = "") -> Optional[tuple[str,
     filters = _filters(raw)
     if not filters or all(f.label.startswith("a price") for f in filters):
         return None
-    rows = sorted((p for p in pool if all(f.test(p) for f in filters)), key=lambda p: (p.price_usd, p.display_name))
+    rows = sorted((p for p in pool if all(f.test(p) for f in filters)),
+                  key=lambda p: (p.in_stock is False, p.price_usd, p.display_name))
     labels = [f.label for f in filters]
     wanted = labels[0] if len(labels) == 1 else ", ".join(labels[:-1]) + " and " + labels[-1]
     if not rows:
-        return (f"No current chair lists {wanted}. If one of those can change, tell me which and I'll look again.", [])
+        return ListPage(f"No current chair lists {wanted}. If one of those can change, tell me which and I'll look again.",
+                        [], question)
+    if start >= len(rows):
+        start = 0
     shows = [f.show for f in filters if f.show]
     lines = []
-    for p in rows[:6]:
+    for p in rows[start:start + LIST_ROWS]:
         facts = [_money(p.price_usd), *([" / ".join(x for x in (p.massage_mechanism, p.track_type) if x)] if p.massage_mechanism else []),
                  *(show(p) for show in shows)]
-        lines.append(f"- **{p.display_name}** — " + " · ".join(facts))
-    more = f"\n…and {len(rows) - 6} more." if len(rows) > 6 else ""
+        lines.append(f"- **{p.display_name}** — " + " · ".join(facts) + _sold_out(p))
+    end = start + len(lines)
+    left = min(LIST_ROWS, len(rows) - end)
+    more = (f"\n\n{len(rows) - end} more {'chair matches' if len(rows) - end == 1 else 'chairs match'}. "
+            f"Tap **Show {left} more** or type *show more*." if left > 0 else "")
     count = "1 current chair lists" if len(rows) == 1 else f"{len(rows)} current chairs list"
     note = ("\n\nA published width is only a width check. Turns, stairs and packaging still need confirming before delivery."
             if door_inches(raw) else "")
-    return (f"{count} {wanted}" + (", lowest price first" if len(rows) > 1 else "") + ":\n" + "\n".join(lines) + more + note +
-            "\n\nTell me the user's height and weight, or a budget, and I'll narrow it down.", rows[:3])
+    order = ", lowest price first" if len(rows) > 1 else ""
+    if order and any(p.in_stock is False for p in rows):
+        order += " with sold-out chairs last"
+    showing = f" (showing {start + 1}–{end})" if len(rows) > LIST_ROWS else ""
+    return ListPage(f"{count} {wanted}{order}{showing}:\n" + "\n".join(lines) + more + note +
+                    "\n\nTell me the user's height and weight, or a budget, and I'll narrow it down.",
+                    rows[start:start + 3], question, end if left > 0 else 0, max(left, 0))
 
 
 # --- One published detail of a chair ------------------------------------------------------

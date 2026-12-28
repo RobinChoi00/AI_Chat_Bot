@@ -141,11 +141,11 @@ def test_fetch_live_stock_falls_back_to_short_handle(monkeypatch):
         calls.append(handle)
         fake = MagicMock()
         fake.raise_for_status = MagicMock()
-        if handle == "titan-ecabin-3d":
+        if handle == "titan-sample-3d":
             fake.json.return_value = {
                 "data": {
                     "productByHandle": {
-                        "handle": "titan-ecabin-3d",
+                        "handle": "titan-sample-3d",
                         "title": "Titan eCabin 3D",
                         "status": "ACTIVE",
                         "totalInventory": 9,
@@ -167,12 +167,12 @@ def test_fetch_live_stock_falls_back_to_short_handle(monkeypatch):
         return fake
 
     with patch("sales_shopify_stock.requests.post", side_effect=_fake_post):
-        snap = fetch_live_stock("titan-ecabin-3d-massage-chair", domain="titanchair.com")
+        snap = fetch_live_stock("titan-sample-3d-massage-chair", domain="titanchair.com")
     assert snap is not None
-    assert snap.handle == "titan-ecabin-3d"
+    assert snap.handle == "titan-sample-3d"
     assert snap.total_inventory == 9
-    assert calls[0] == "titan-ecabin-3d-massage-chair"
-    assert "titan-ecabin-3d" in calls
+    assert calls[0] == "titan-sample-3d-massage-chair"
+    assert "titan-sample-3d" in calls
 
 
 def _configure_mock_stock(monkeypatch):
