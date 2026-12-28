@@ -131,7 +131,13 @@ def record_warranty_journey(payload: dict, *, path: str) -> None:
             return
         args = dict(surface='warranty', conversation_id=str(ticket.ticket_id),
             session_id=str(ticket.session_id), domain=str(ticket.domain))
-        register_conversation(db, **args)
+        register_conversation(
+            db,
+            surface='warranty',
+            conversation_id=str(ticket.ticket_id),
+            session_id=str(ticket.session_id),
+            domain=str(ticket.domain),
+        )
         record_server_event(db, **args, stage='response', event='completed')
         if (payload.get('handoff') or {}).get('requested'):
             record_server_event(db, **args, stage='handoff', event='requested')

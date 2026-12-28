@@ -583,7 +583,8 @@ def tool_get_repair_help(
     correspondence index is deliberately excluded from customer instructions.
     """
     suppress = "\nFOOTER_HINT: SUPPRESS_LEAD_FOOTER (this is a service issue, do not pitch sales)."
-    if not str(model_name or "").strip():
+    resolved_model = str(model_name or "").strip()
+    if not resolved_model:
         return "NO_RESULTS: Ask for the exact chair model before giving model-specific repair guidance. Do not infer a model from the error code." + suppress
     from warranty_knowledge import (  # noqa: WPS433
         customer_step_entries, is_customer_instruction_safe, search_knowledge,
@@ -591,8 +592,8 @@ def tool_get_repair_help(
     )
     query = f"error code {error_code} {issue_description}" if error_code else issue_description
     entries = customer_step_entries(
-        search_knowledge(path_text=query, model_name=model_name, limit=5),
-        model_name=model_name,
+        search_knowledge(path_text=query, model_name=resolved_model, limit=5),
+        model_name=resolved_model,
     )
     lines = []
     for entry in entries:

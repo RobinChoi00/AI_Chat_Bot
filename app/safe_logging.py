@@ -97,7 +97,15 @@ def install_log_redaction() -> None:
         else:
             if isinstance(record.msg, (BaseException, dict, list, tuple)):
                 record.msg = safe_argument(record.msg)
-            record.args = safe_argument(record.args)
+            redacted_args = safe_argument(record.args)
+            if isinstance(redacted_args, tuple):
+                record.args = redacted_args
+            elif isinstance(redacted_args, dict):
+                record.args = redacted_args
+            elif redacted_args is None:
+                record.args = None
+            else:
+                record.args = (redacted_args,)
             try:
                 record.msg = safe_log_text(record.getMessage())
             except (TypeError, ValueError):

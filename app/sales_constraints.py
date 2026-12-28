@@ -372,7 +372,8 @@ def _retain_person_measurements(text: str, measurements: list[tuple[int, float]]
     if len(saved) > 1:
         for label, value in current.items():
             if label in {'heavier_user', 'lighter_user'}:
-                target = (max if label == 'heavier_user' else min)(saved, key=saved.get)
+                pick = max if label == 'heavier_user' else min
+                target = pick(saved, key=lambda name: saved[name])
                 saved[target] = value
             elif label in {'user', 'buyer', 'person'}:
                 # An unnamed requirement can raise a shared minimum; it cannot

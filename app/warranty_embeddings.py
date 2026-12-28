@@ -172,12 +172,16 @@ def _read_cache(fingerprint: str, model: str, count: int) -> Optional[tuple[tupl
         if payload.get("fingerprint") != fingerprint or payload.get("model") != model:
             raise ValueError("embedding cache identity mismatch")
         raw = payload.get("vectors")
+        if not isinstance(raw, list):
+            raise ValueError("embedding count mismatch")
         vectors = _validated_vectors(raw, count)
         if payload.get("vectors_sha256") != _vectors_digest(raw):
             raise ValueError("embedding cache checksum mismatch")
         if payload.get("dimensions") != len(vectors[0]):
             raise ValueError("embedding cache dimension mismatch")
         created_at = payload.get("created_at")
+        if not isinstance(created_at, str):
+            raise ValueError("embedding cache timestamp is not timezone-aware")
         created = datetime.fromisoformat(created_at)
         if created.tzinfo is None:
             raise ValueError("embedding cache timestamp is not timezone-aware")
@@ -241,8 +245,8 @@ def _build_index_locked(entries: tuple[KnowledgeEntry, ...], model: str, fingerp
 
     cached = _read_cache(fingerprint, model, len(entries))
     if cached is not None:
-        vectors, created_at = cached
-        _state.update(entries=entries, vectors=vectors, model=model, ready=True,
+        cached_vectors, created_at = cached
+        _state.update(entries=entries, vectors=cached_vectors, model=model, ready=True,
                       source="disk", built_at=created_at, last_error=None)
         return True
 
@@ -310,11 +314,14 @@ def _reset_state() -> None:
 def embedding_cache_status() -> dict:
     """Non-secret health metadata for an authenticated operations dashboard."""
     with _lock:
-        vectors = _state["vectors"]
+        stored = _state["vectors"]
+        stored_entries = _state["entries"]
+        first = stored[0] if isinstance(stored, (list, tuple)) and stored else None
         return {
             "ready": bool(_state["ready"]), "source": _state["source"],
-            "model": _state["model"], "entries": len(_state["entries"]),
-            "dimensions": len(vectors[0]) if vectors else 0,
+            "model": _state["model"],
+            "entries": len(stored_entries) if isinstance(stored_entries, tuple) else 0,
+            "dimensions": len(first) if isinstance(first, (list, tuple)) else 0,
             "built_at": _state["built_at"], "last_error": _state["last_error"],
             "persistence_enabled": _cache_directory() is not None,
         }
@@ -367,8 +374,9 @@ def embed_query(text: str) -> Optional[list[float]]:
         response = client.embeddings.create(model=_embed_model(), input=[text])
         vec = list(response.data[0].embedding)
         normalized = _normalize(vec)
-        vectors = _state["vectors"]
-        if vectors and len(normalized) != len(vectors[0]):
+        stored = _state["vectors"]
+        first = stored[0] if isinstance(stored, (list, tuple)) and stored else None
+        if isinstance(first, (list, tuple)) and len(normalized) != len(first):
             raise ValueError("query embedding dimensions mismatch")
         return normalized
     except Exception:

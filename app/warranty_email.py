@@ -16,7 +16,7 @@ from email.mime.base import MIMEBase
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, cast
 
 from config import (
     EMAIL_PASSWORD,
@@ -60,7 +60,7 @@ def _submit_message(message) -> None:
         if port != 465:
             server.starttls(context=context)
             server.ehlo()
-        server.login(EMAIL_SENDER, EMAIL_PASSWORD)
+        server.login(cast(str, EMAIL_SENDER), cast(str, EMAIL_PASSWORD))
         rejected = server.send_message(message)
         if rejected:
             raise smtplib.SMTPRecipientsRefused(rejected)

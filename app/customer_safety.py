@@ -249,9 +249,14 @@ def _reports_hazard(text: str, *, physical_only: bool = False) -> bool:
     return False
 
 
-def reported_safety_hazard(ticket=None, turns=(), text: str = "", *, physical_only: bool = False) -> bool:
+def reported_safety_hazard(ticket: object | None = None, turns=(), text: str = "", *, physical_only: bool = False) -> bool:
     """Keep reported incidents; physical-only mode excludes general pain needs."""
-    collected = ticket.get_collected() if hasattr(ticket, "get_collected") else {}
+    collected: dict = {}
+    getter = getattr(ticket, "get_collected", None) if ticket is not None else None
+    if callable(getter):
+        raw = getter()
+        if isinstance(raw, dict):
+            collected = raw
     values = [text, str(collected.get("safety_report") or ""), str(collected.get("human_support_safety_report") or ""),
               str(collected.get("intake_summary") or ""), str(collected.get("intake_raw_message") or "")]
     values.extend(str(getattr(turn, "customer_answer", "") or "") for turn in turns or ())

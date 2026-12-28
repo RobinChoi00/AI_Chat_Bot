@@ -7,8 +7,10 @@ from typing import Protocol, Sequence, TypeVar
 
 
 class CatalogName(Protocol):
-    handle: str
-    display_name: str
+    @property
+    def handle(self) -> str: ...
+    @property
+    def display_name(self) -> str: ...
 
 
 P = TypeVar("P", bound=CatalogName)

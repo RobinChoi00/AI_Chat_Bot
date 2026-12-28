@@ -84,10 +84,14 @@ def load_routing() -> HandoffRouting | None:
     if routing_problems():
         return None
     host = _helpdesk_host()
+    requester_id = positive_id(os.getenv("FRESHDESK_HANDOFF_REQUESTER_ID", "").strip())
+    group_id = positive_id(os.getenv("FRESHDESK_HANDOFF_GROUP_ID", "").strip())
+    if host is None or requester_id is None or group_id is None:
+        return None
     return HandoffRouting(
         api_url=f"https://{host}/api/v2/tickets",
         api_key=os.getenv("FRESHDESK_API_KEY", "").strip(),
-        requester_id=positive_id(os.getenv("FRESHDESK_HANDOFF_REQUESTER_ID", "").strip()),
-        group_id=positive_id(os.getenv("FRESHDESK_HANDOFF_GROUP_ID", "").strip()),
+        requester_id=requester_id,
+        group_id=group_id,
         portal=os.getenv("FRESHDESK_HANDOFF_ADMIN_ORIGIN", "").strip().rstrip("/"),
     )

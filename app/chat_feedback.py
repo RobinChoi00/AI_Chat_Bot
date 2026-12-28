@@ -30,7 +30,8 @@ from typing import List, Optional
 import pytz
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import Column, DateTime, Integer, String, Text
+from sqlalchemy import DateTime, Integer, String, Text
+from sqlalchemy.orm import Mapped, mapped_column
 
 from warranty_models import Base, _engine, warranty_db_session
 from admin_auth import require_admin_key
@@ -54,17 +55,17 @@ class ChatFeedback(Base):
 
     __tablename__ = "chat_feedback"
 
-    id              = Column(Integer, primary_key=True, index=True)
-    session_id      = Column(String,  index=True, nullable=False)
-    rating          = Column(String,  index=True, nullable=False)  # "up" | "down"
-    comment         = Column(Text,    nullable=True)
-    message_content = Column(Text,    nullable=False)
-    content_hash    = Column(String,  index=True, nullable=False)
-    context         = Column(String,  index=True, default="warranty")
-    domain          = Column(String,  nullable=True)
-    ticket_id       = Column(String,  index=True, nullable=True)
-    created_at      = Column(DateTime, default=_now_cst, index=True)
-    updated_at      = Column(DateTime, default=_now_cst, onupdate=_now_cst)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    session_id: Mapped[str] = mapped_column(String, index=True, nullable=False)
+    rating: Mapped[str] = mapped_column(String, index=True, nullable=False)  # "up" | "down"
+    comment: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    message_content: Mapped[str] = mapped_column(Text, nullable=False)
+    content_hash: Mapped[str] = mapped_column(String, index=True, nullable=False)
+    context: Mapped[Optional[str]] = mapped_column(String, index=True, default="warranty")
+    domain: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    ticket_id: Mapped[Optional[str]] = mapped_column(String, index=True, nullable=True)
+    created_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=_now_cst, index=True)
+    updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, default=_now_cst, onupdate=_now_cst)
 
     def to_dict(self) -> dict:
         return {
@@ -219,7 +220,7 @@ async def feedback_summary(x_admin_key: Optional[str] = Header(default=None)):
     with warranty_db_session() as db:
         rows = db.query(ChatFeedback.context, ChatFeedback.rating).all()
 
-    summary: dict[str, dict[str, int]] = {}
+    summary: dict[str, dict[str, int | float]] = {}
     for context, rating in rows:
         bucket = summary.setdefault(str(context or "unknown"), {"up": 0, "down": 0})
         if rating in bucket:

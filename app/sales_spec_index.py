@@ -95,7 +95,8 @@ def load_spec_index() -> dict[str, ModelFitSpec]:
         name = str(row.get("name") or "").strip()
         if not name:
             continue
-        details = row.get("details") if isinstance(row.get("details"), dict) else {}
+        raw_details = row.get("details")
+        details = raw_details if isinstance(raw_details, dict) else {}
         spec = ModelFitSpec(
             name=name,
             brand=str(row.get("brand") or "").strip(),
@@ -129,7 +130,7 @@ _NON_DISTINCTIVE = frozenset({
 
 def _name_words(text: str) -> list[str]:
     words = re.findall(r"[a-z0-9]+", (text or "").lower())
-    return [_ROMAN.get(word, word) for word in words]
+    return [_ROMAN[word] if word in _ROMAN else word for word in words]
 
 
 @lru_cache(maxsize=1)

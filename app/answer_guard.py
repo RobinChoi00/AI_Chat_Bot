@@ -487,6 +487,8 @@ def _model_facts(blob: str) -> list[dict]:
                 continue
             label_unit = re.search(r"(?<![a-z])(?:" + _UNIT_PATTERN + r")", label, re.I)
             unit = label_unit.group() if label_unit else ("lb" if field.endswith("_lb") else "in")
+            if current is None:
+                continue
             for number, value_unit, _, _ in _measurements(value, unit):
                 current.setdefault("_measurements", {}).setdefault(field, []).append((float(number), value_unit))
     for fact in facts:

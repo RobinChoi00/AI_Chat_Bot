@@ -124,7 +124,8 @@ def order_payload_to_enrichment(
         return {}
 
     fulfillment = _pick_fulfillment(order, tracking_number)
-    courier = fulfillment.get("courier") if isinstance(fulfillment.get("courier"), dict) else {}
+    raw_courier = fulfillment.get("courier")
+    courier = raw_courier if isinstance(raw_courier, dict) else {}
     details = fulfillment.get("tracking_details") or []
     events = _normalize_events(details)
     latest = events[-1] if events else {}
@@ -225,7 +226,8 @@ def query_by_order_number(
 
     order = payload.get("order") if isinstance(payload.get("order"), dict) else payload
     if checkout_email and isinstance(order, dict):
-        customer = order.get("customer") if isinstance(order.get("customer"), dict) else {}
+        raw_customer = order.get("customer")
+        customer = raw_customer if isinstance(raw_customer, dict) else {}
         found = str(customer.get("email") or "").strip().lower()
         want = checkout_email.strip().lower()
         if found and want and found != want:

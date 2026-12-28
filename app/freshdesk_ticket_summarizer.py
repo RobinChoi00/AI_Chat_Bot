@@ -183,13 +183,16 @@ _JSON_BLOCK_RE = re.compile(r"\{.*\}", re.DOTALL)
 
 
 def _filter_safe_steps(candidates: Iterable[str]) -> tuple[str, ...]:
+    def fallback_guard(step: str) -> bool:
+        return bool(step and 12 <= len(step) <= 220)
+
+    guard: Callable[[str], bool] = fallback_guard
     try:
         from warranty_knowledge import _is_customer_safe_step  # type: ignore
 
         guard = _is_customer_safe_step
     except ImportError:  # pragma: no cover — module always resolvable in prod
-        def guard(step: str) -> bool:
-            return bool(step and 12 <= len(step) <= 220)
+        pass
 
     out: list[str] = []
     seen: set[str] = set()
@@ -309,7 +312,7 @@ def summarize_missing_tickets(
     client: Any = None,
     progress: Optional[Callable[[int, int], None]] = None,
     only_when_no_steps: bool = True,
-    step_extractor: Optional[Callable[[str, str], tuple[str, ...]]] = None,
+    step_extractor: Optional[Callable[..., tuple[str, ...]]] = None,
 ) -> dict[str, Any]:
     """
     Summarize every ticket whose agent reply doesn't yield customer steps.
@@ -327,14 +330,17 @@ def summarize_missing_tickets(
     -------
     dict with ``processed``, ``rescued``, ``skipped``, ``cached``, ``errors``.
     """
+    def no_steps(_q: str, _a: str) -> tuple[str, ...]:
+        return ()
+
+    extract_steps: Callable[..., tuple[str, ...]] = step_extractor or no_steps
     if step_extractor is None:
         try:
             from warranty_knowledge import _extract_customer_steps  # type: ignore
 
-            step_extractor = _extract_customer_steps
+            extract_steps = _extract_customer_steps
         except ImportError:  # pragma: no cover
-            def step_extractor(_q: str, _a: str) -> tuple[str, ...]:
-                return ()
+            extract_steps = no_steps
 
     if cache is None:
         cache = load_summary_cache(cache_path)
@@ -352,7 +358,7 @@ def summarize_missing_tickets(
         answer = str(ticket.get("answer") or "")
 
         if only_when_no_steps:
-            existing = step_extractor(question, answer)
+            existing = extract_steps(question, answer)
             if existing:
                 stats["skipped"] += 1
                 if progress:

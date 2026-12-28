@@ -28,7 +28,7 @@ import logging
 import re
 import threading
 import time
-from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple, cast
 
 from cachetools import TTLCache
 from fastapi import Request
@@ -187,8 +187,9 @@ class UsageRecorder:
 # =============================================================================
 
 # In-memory LRU + TTL. cachetools is already in requirements.txt so no new dep.
-_response_cache: "TTLCache[str, str]" = TTLCache(
-    maxsize=CHAT_CACHE_MAX_ENTRIES, ttl=CHAT_CACHE_TTL_SECONDS
+_response_cache = cast(
+    "TTLCache[str, str]",
+    TTLCache(maxsize=CHAT_CACHE_MAX_ENTRIES, ttl=CHAT_CACHE_TTL_SECONDS),
 )
 _cache_lock = threading.Lock()
 

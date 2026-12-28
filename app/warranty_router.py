@@ -1611,7 +1611,9 @@ def _clear_sales_submit_consent(row_or_ticket) -> None:
 
 def _maybe_handle_sales_submit_consent(engine, ticket, answer: str) -> Optional[Dict[str, Any]]:
     """Yes/no after a Sales-owned delivery side question (address change, etc.)."""
-    collected = ticket.get_collected() if ticket is not None else {}
+    if ticket is None:
+        return None
+    collected = ticket.get_collected()
     if not collected.get("awaiting_sales_submit_consent"):
         return None
     raw = (answer or "").strip()
@@ -3397,7 +3399,9 @@ async def lookup_delivery_tracking(request: Request, session_id: str, body: Warr
     snapshot = safe_lookup_by_order_or_email(f"{order} {email}", domain)
     if str(ticket.issue_type or "") == "delivery":
         persist_snapshot(str(ticket.ticket_id), snapshot, raw_input=f"{order} {email}", lookup_kind="order")
-        ticket = engine.get_ticket(str(ticket.ticket_id))
+        refreshed = engine.get_ticket(str(ticket.ticket_id))
+        if refreshed is not None:
+            ticket = refreshed
     payload = _serialize_ticket_state(session_id, ticket, engine.get_current_node(str(ticket.ticket_id)), engine=engine)
     summary = public_delivery_tracking_summary(snapshot, domain)
     payload["delivery_lookup_required"] = True

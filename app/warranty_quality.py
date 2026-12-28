@@ -19,7 +19,8 @@ from urllib.parse import urlparse
 from fastapi import APIRouter, Header, HTTPException, Query, Request
 from pydantic import BaseModel, Field, field_validator
 from collections import Counter
-from sqlalchemy import Column, DateTime, Integer, String, Text, inspect, or_
+from sqlalchemy import DateTime, Integer, String, Text, inspect, or_
+from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.exc import IntegrityError
 
 from admin_auth import require_admin_key
@@ -32,28 +33,28 @@ router = APIRouter(tags=["warranty-quality"])
 
 class WarrantyOutcomeObservation(Base):
     __tablename__ = "warranty_outcome_observations"
-    id = Column(Integer, primary_key=True)
-    event_id = Column(String(100), unique=True, index=True, nullable=False)
-    ticket_id = Column(String, index=True, nullable=False)
-    outcome = Column(String(30), nullable=False)
-    source = Column(String(30), nullable=False)
-    observed_at = Column(DateTime, default=_now_cst, nullable=False, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    event_id: Mapped[str] = mapped_column(String(100), unique=True, index=True, nullable=False)
+    ticket_id: Mapped[str] = mapped_column(String, index=True, nullable=False)
+    outcome: Mapped[str] = mapped_column(String(30), nullable=False)
+    source: Mapped[str] = mapped_column(String(30), nullable=False)
+    observed_at: Mapped[datetime] = mapped_column(DateTime, default=_now_cst, nullable=False, index=True)
 
 
 class WarrantyKnowledgeReview(Base):
     __tablename__ = "warranty_knowledge_reviews"
-    id = Column(Integer, primary_key=True)
-    status = Column(String(20), default="pending", nullable=False, index=True)
-    title = Column(String(160), nullable=False)
-    category = Column(String(30), nullable=False)
-    model_names_json = Column(Text, nullable=False)
-    diagnostic = Column(Text, nullable=False)
-    steps_json = Column(Text, nullable=False)
-    source_url = Column(String(1000), nullable=False)
-    review_until = Column(String(10), nullable=False)
-    submitted_at = Column(DateTime, default=_now_cst, nullable=False)
-    reviewed_at = Column(DateTime, nullable=True)
-    reviewed_by = Column(String(100), nullable=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    category: Mapped[str] = mapped_column(String(30), nullable=False)
+    model_names_json: Mapped[str] = mapped_column(Text, nullable=False)
+    diagnostic: Mapped[str] = mapped_column(Text, nullable=False)
+    steps_json: Mapped[str] = mapped_column(Text, nullable=False)
+    source_url: Mapped[str] = mapped_column(String(1000), nullable=False)
+    review_until: Mapped[str] = mapped_column(String(10), nullable=False)
+    submitted_at: Mapped[datetime] = mapped_column(DateTime, default=_now_cst, nullable=False)
+    reviewed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    reviewed_by: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
 
 
 Base.metadata.create_all(bind=_engine)
@@ -293,8 +294,11 @@ def summarize_ticket_outcomes(tickets, observations, handoff_job_states=None) ->
             department = str(collected.get("human_support_department") or ("sales" if purpose == "delivery" else "warranty"))
             departments[department] += 1
             source_key = str(collected.get("human_support_notification_source") or "").strip()
-            state = (handoff_job_states or {}).get((ticket_id, source_key)) if source_key else None
-            notification[job_bucket.get(state, "not_recorded")] += 1
+            raw_state = None
+            if source_key and isinstance(handoff_job_states, dict):
+                raw_state = handoff_job_states.get((ticket_id, source_key))
+            state = raw_state if isinstance(raw_state, str) else None
+            notification[job_bucket.get(state, "not_recorded") if state else "not_recorded"] += 1
             if str(collected.get("freshdesk_ticket_id") or "").strip():
                 notification["freshdesk_linked"] += 1
             if _staff_acknowledgement_recorded(collected):
