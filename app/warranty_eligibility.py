@@ -4,9 +4,9 @@ Warranty eligibility helpers from a known purchase date.
 This is a soft operational signal — it does not hard-block the flowchart.
 
 Real coverage is plan-based (not a single flat window):
-  - Standard: 1 year labor + parts, then parts-only (typically through year 2)
-  - Extended: 3 years labor + parts, then additional parts-only years
-  - Adjusted: 2 years labor + parts, then 2 years parts-only (rarely used)
+  - Standard: 1 year labor + parts, then parts-only in years 2 and 3
+  - Extended: 3 years labor + parts, then 2 years parts-only (the 5-year plan)
+  - Adjusted: 2 years labor + parts, then 2 years parts-only (the 4-year plan, rarely used)
   - Brand extended (Mattress Firm / Johnson Fitness): 5 years labor + parts
   - Third-party / unauthorized dealer / private sale: no service, no parts sales
 
@@ -27,9 +27,9 @@ from typing import Any, Optional
 # Shown to admin / Freshdesk — keep in sync with ops policy.
 WARRANTY_PLAN_REFERENCE = (
     "Confirm plan in NetSuite (or with the customer): "
-    "Standard = 1 yr labor+parts then parts-only; "
-    "Extended = 3 yr labor+parts then parts-only; "
-    "Adjusted = 2 yr labor+parts + 2 yr parts (rare); "
+    "Standard (3 yr) = 1 yr labor+parts + 2 yr parts; "
+    "Extended (5 yr) = 3 yr labor+parts + 2 yr parts; "
+    "Adjusted (4 yr) = 2 yr labor+parts + 2 yr parts (rare); "
     "Brand extended (Mattress Firm / Johnson Fitness) = 5 yr labor+parts. "
     "Unauthorized / third-party / private-sale purchases: no service and no parts sales."
 )

@@ -312,6 +312,7 @@ _TOPIC_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"\bwarranty\s+(?:on|for|of)\s+(?:the\s+|a\s+|this\s+|that\s+|an?\s+)?(?:osaki|titan|os[\s-]|pro|ai|jp|\d)|"
             r"\bwarranty\s+(?:info(?:rmation)?|details|policy|terms)\b|"
             r"\bwarranty\b[^.!?;]{0,75}\bcover(?:s|ed)?\b|"
+            r"\b(?:labor|parts)\b[^.?!]{0,30}\b(?:cover\w*|included|free)\b[^.?!]{0,30}\b(?:years?\s*(?:[1-5]|one|two|three|four|five)|(?:1st|2nd|3rd|4th|5th|first|second|third|fourth|fifth)\s+year)\b|"
             r"\blabor\s+coverage\b|\byears?\s+(?:cover|include)\s+labor\b|"
             r"warranty\s+(?:length|period|term|coverage|cover|included|come)|"
             r"(?:what|which)\s+warranty|"
@@ -518,11 +519,51 @@ _TOPIC_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 )
 
 
+_WARRANTY_TRANSFER_RE = re.compile(
+    r"\bwarrant\w*\b[^.?!]{0,60}\b(?:non-?\s*)?transfer\w*|\btransfer\w*\b[^.?!]{0,40}\bwarrant\w*|"
+    r"\bwarrant\w*\b[^.?!]{0,50}\b(?:second|new|next|another)\s+owner\b", re.I)
+
+
+_CLEAN_RE = re.compile(
+    r"\b(?:clean|wipe\s+down|wash|disinfect|sanitize|vacuum)\b[^.?!]{0,70}\b(?:chair|recliner|it|this|upholstery|leather|rollers?|foot|feet|legs?|cover|fabric|osaki|titan)\b|"
+    r"\b(?:chair|upholstery|leather)\b[^.?!]{0,30}\b(?:be\s+)?(?:cleaned|cleaning|washed|disinfected)\b|"
+    r"\bcleaning\s+(?:instructions?|the|my|a|your)\b", re.I)
+
+
+def asks_how_to_clean(text: str) -> bool:
+    """"Can I use disinfectant wipes on the foot part?" is care advice, not a repair or a part to order."""
+    raw = text or ""
+    if not _CLEAN_RE.search(raw) or not re.search(
+            r"\?|\b(?:how|what|can|should|safe|okay|ok|best|instructions?|recommend|need|want)\b", raw, re.I):
+        return False
+    return not re.search(r"\b(?:broke\w*|stopped|not\s+work\w*|won'?t|doesn'?t|isn'?t|error|torn|ripped|leak\w*|haul|remove\s+(?:my|the)\s+old|pick\s*-?\s*up|deliver\w*)\b", raw, re.I)
+
+
+def _cleaning_answer() -> str:
+    return (
+        "I don't have published cleaning instructions, so I can't say whether wipes, disinfectant or another cleaner is safe "
+        "on the upholstery or the rollers.\n\n"
+        "Your model's manual in the official [support library](https://www.otasupport.com) is the place to check first. "
+        "The Warranty team at **1-888-848-2630 ext. 3** or **service@osakititan.com** can also tell you what is safe to use."
+    )
+
+
+def asks_warranty_transfer(text: str) -> bool:
+    """"Is the warranty transferable" has one published answer, whether or not a chair was bought."""
+    raw = text or ""
+    return bool(_WARRANTY_TRANSFER_RE.search(raw)) and not re.search(
+        r"\btransfer\s+(?:me|us)\b|\btransfer(?:red)?\s+to\s+(?:the\s+)?(?:warranty|department|agent|someone)\b", raw, re.I)
+
+
 def detect_topic(text: str) -> Optional[str]:
     """Return the pre-purchase policy topic in this message, if any."""
     raw = (text or "").strip().replace("’", "'")
     if not raw or reports_owned_chair_problem(raw):
         return None
+    if asks_how_to_clean(raw):
+        return TOPIC_LIMITS
+    if asks_warranty_transfer(raw):
+        return TOPIC_WARRANTY_TERMS
     # "Made in Japan" is part of the JP-Nexus listing title, not an origin question.
     raw = re.sub(r"\b(nexus(?:\s*4\s*d)?)\s+made\s+in\s+japan\b", r"\1", raw, flags=re.I)
     service_question = bool(next(_affirmative_matches(_TECHNICAL_SERVICE_RE, raw), None))
@@ -629,7 +670,7 @@ def detect_topic(text: str) -> Optional[str]:
 
 
 _MODEL_INDEPENDENT_LIMITS = frozenset(
-    {"origin", "maker", "power_use", "maintenance", "noise", "lifespan", "tax", "pobox", "outdoor"}
+    {"origin", "maker", "power_use", "maintenance", "cleaning", "noise", "lifespan", "tax", "pobox", "outdoor"}
 )
 
 
@@ -679,14 +720,21 @@ def _returns_answer(domain: str) -> str:
     )
 
 
-def _warranty_terms_answer(domain: str) -> str:
+def _warranty_terms_answer(domain: str, message: str = "") -> str:
     url = _policy_url(domain, "pages/warranty")
+    if asks_warranty_transfer(message):
+        return (
+            "**No, the warranty is non-transferable.** It covers the original purchase, and proof of purchase is "
+            "required for any claim.\n\n"
+            "If you own a chair that was bought used, the Warranty team at **1-888-848-2630 ext. 3** can tell you "
+            f"what paid service options there are.\n\nFull terms: {url}"
+        )
     return (
         "**Warranty — 3 years standard**\n\n"
         "Coverage for defects in parts or workmanship for the "
         "first **three (3) years** of ownership:\n\n"
         "- **Year 1** — parts *and* labor at no cost to you.\n"
-        "- **Year 2** — parts at no cost to you.\n\n"
+        "- **Year 2 and Year 3** — parts at no cost to you; labor isn't covered.\n\n"
         "Extended plans, valid only if the extension was purchased:\n\n"
         "- **4-year** (1-year extension) — parts *and* labor for the first **2** years, "
         "parts for all **4** years.\n"
@@ -972,6 +1020,8 @@ def _international_answer(domain: str) -> str:
 
 def _limits_kind(message: str) -> str:
     raw = message or ""
+    if asks_how_to_clean(raw):
+        return "cleaning"
     from sales_language import is_medical_scope_question
 
     if is_medical_scope_question(raw):
@@ -1306,6 +1356,8 @@ def _limits_answer(domain: str, message: str = "") -> str:
             "The user manual for your exact model at [otasupport.com](https://www.otasupport.com) is "
             "the place to check its rated power, or a specialist can confirm it for a specific model."
         )
+    if kind == "cleaning":
+        return _cleaning_answer()
     if kind == "maintenance":
         return (
             "I don't have a published maintenance schedule I can quote, and I won't suggest oiling "
@@ -1397,4 +1449,6 @@ def policy_answer(topic: str, domain: str = "", message: str = "") -> Optional[s
         return _technical_service_answer(domain, message=message)
     if topic == TOPIC_SHIPPING:
         return _shipping_answer(domain, message=message)
+    if topic == TOPIC_WARRANTY_TERMS:
+        return _warranty_terms_answer(domain, message=message)
     return builder(domain)

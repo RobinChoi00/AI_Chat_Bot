@@ -88,6 +88,7 @@ from sales_storefronts import answers_for_storefront, not_listed_line, store_han
 from sales_shopify_stock import LiveStockSnapshot, fetch_live_stock, fetch_stock_many, stock_badge
 from sales_height import (feet, height_guidance, height_note, is_xl_line, needs_xl_line, outside_published_range,
                           saved_heights)
+from sales_wanted_features import feature_line, missing_features, standing_width
 from sales_spec_index import (
     doorway_inches_for_model,
     doorway_ok,
@@ -576,6 +577,8 @@ def _model_confirm_needed(
     match = _guess_model_match(message or "")
     if match is None or match.confidence != "low":
         return None
+    if re.fullmatch(r"\W*\w{1,2}\W*", message or ""):
+        return None  # "zo" is a typing slip, not a piece of a chair's name.
     if data.get("confirmed_model_handle") == match.product.handle:
         return None
     return _ask_model_confirm(
@@ -590,6 +593,7 @@ def _resume_after_model_confirm(
     *,
     domain: str,
     product: ProductSpecs,
+    named_in: str = "",
 ) -> SalesReply:
     data = _clear_model_confirm_prefs(prefs)
     data["confirmed_model_handle"] = product.handle
@@ -603,6 +607,8 @@ def _resume_after_model_confirm(
         "pending_primary": product.display_name,
     }
     question = str((prefs or {}).get("pending_model_confirm_question") or "").strip()
+    if named_in and classify(question).label == INTENT_UNCLEAR:
+        question = named_in  # The first message was only a misread name; asking it again repeats the wrong guess.
     if not question:
         extra, close_quick, close_patch = _product_closeout(product, domain=domain)
         return SalesReply(
@@ -847,15 +853,16 @@ _COVER_WORDS_RE = re.compile(
 )
 
 
-def _cover_accessory_reply(message: str, prefs: Optional[dict]) -> Optional[SalesReply]:
+def _cover_accessory_reply(message: str, prefs: Optional[dict], *, domain: str = "osakiusa.com") -> Optional[SalesReply]:
     """Which cover to buy is an accessory-fit question, not a two-chair comparison."""
     raw = message or ""
     if not _COVER_NOUN_RE.search(raw) or re.search(r"\bwarrant\w*|\bcovered\b|\bcoverage\b", raw, re.I):
         return None
-    if not re.search(r"\b(?:buy|pick|choose|which|need|want|get|order|fits?|compatible|work)\b", raw, re.I):
+    if not re.search(r"\b(?:buy|pick|choose|which|need|want|get|order|fits?|compatible|work|sell|have|looking\s+for|cleaner)\b", raw, re.I):
         return None
     covers = [p for p in (product_by_handle("massage-chair-cover"),
-                          product_by_handle("package-deal-cleaner-massage-chair-cover")) if p is not None]
+                          product_by_handle("package-deal-cleaner-massage-chair-cover"))
+              if p is not None and p.listed]
     if not covers:
         return None
     chair = _guess_model_from_text(_COVER_WORDS_RE.sub(" ", raw)) or _focus_product_from_prefs(prefs)
@@ -872,6 +879,7 @@ def _cover_accessory_reply(message: str, prefs: Optional[dict]) -> Optional[Sale
             f"The store lists {names}. {COVER_FIT_NOTE}\n\n"
             f"There isn't a model-by-model fit list, so I can't confirm a fit for {target}.{elsewhere} "
             "If your chair is larger than those, Sales can confirm the right cover before you order."
+            + "".join(f"\n{url}" for p in covers if (url := product_page_url(domain, p.handle)))
         ),
         intent=INTENT_SPECS,
         quick_replies=[QuickReply(label="Talk to a human", payload="human")],
@@ -2215,10 +2223,10 @@ def _clarify_doorway_fit(prefs: dict[str, str]) -> SalesReply:
 def _hard_limits_rule_out_catalog(prefs: dict[str, str]) -> bool:
     """True when the customer's explicit limits alone exclude every active chair."""
     explicit = {key: prefs[key] for key in ("budget_max_usd", "weight_lb", "mechanism", "excluded_mechanisms",
-                                            "allowed_mechanisms", "doorway_in", "doorway_fit", "track") if prefs.get(key)}
+                                            "allowed_mechanisms", "doorway_in", "doorway_fit", "track", "chair_width_in") if prefs.get(key)}
     if explicit.get("doorway_in") == "skip":
         explicit.pop("doorway_in")
-    if not any(key in explicit for key in ("budget_max_usd", "weight_lb", "mechanism", "doorway_in", "track")):
+    if not any(key in explicit for key in ("budget_max_usd", "weight_lb", "mechanism", "doorway_in", "track", "chair_width_in")):
         return False
     modes = [explicit] if explicit.get("doorway_fit") or "doorway_in" not in explicit else [
         {**explicit, "doorway_fit": mode} for mode in ("assembled", "disassembled")
@@ -2568,13 +2576,13 @@ def _verified_catalog_picks(
         price = live_price if live_price is not None else product.price_usd
         tier = price_tier_label(price) or ""
         shelves.setdefault(tier, []).append(
-            (_stock_rank(snap), -fit_score(product, request), price, product.display_name, product, snap)
+            (_stock_rank(snap), missing_features(product, prefs), -fit_score(product, request), price, product.display_name, product, snap)
         )
     picks = []
     for label, _, _ in PRICE_TIERS:
-        rows = sorted(shelves.get(label, []), key=lambda row: row[:4])
+        rows = sorted(shelves.get(label, []), key=lambda row: row[:5])
         if rows:
-            picks.append((rows[0][4], rows[0][5]))
+            picks.append((rows[0][5], rows[0][6]))
     return picks
 
 
@@ -2596,6 +2604,8 @@ def stated_limits_label(prefs: dict[str, str]) -> str:
         bits.append(str(prefs["mechanism"]))
     if (prefs or {}).get("track"):
         bits.append(str(prefs["track"]))
+    if (prefs or {}).get("chair_width_in"):
+        bits.append(f'{prefs["chair_width_in"]}" wide or less')
     return ", ".join(bits)
 
 
@@ -2629,6 +2639,9 @@ def _miss_phrase(product: ProductSpecs, miss: str, prefs: dict[str, str]) -> str
     if miss == "track":
         listed = product.track_type or "an unlisted track"
         return f"has {listed}, not the {prefs.get('track')} you asked for"
+    if miss == "chair_width":
+        width = standing_width(product)
+        return f'is {width:g}" wide (you asked for {prefs.get("chair_width_in")}")' if width else "has no published width"
     if miss == "space":
         return "does not have a verified small-room wall clearance"
     if miss == "height":
@@ -2655,6 +2668,10 @@ def _closest_catalog_misses(prefs: dict[str, str], *, limit: int = 3) -> list[tu
             width = _published_doorway(product, _doorway_fit_mode(prefs))
             if doorway_limit and width is not None:
                 gap = (width - doorway_limit) / doorway_limit
+        elif miss == "chair_width":
+            width = standing_width(product)
+            asked = float(prefs["chair_width_in"])
+            gap = (width - asked) / asked if width else 9.0
         elif miss == "weight_capacity" and prefs.get("weight_lb"):
             fit = lookup_fit_spec(product.display_name)
             cap = getattr(fit, "max_user_lb", None) if fit else None
@@ -2690,6 +2707,8 @@ def _no_fit_recommend_reply(
             else ""
         )
         bits.append(f'a **{door}"** doorway{mode_bit}')
+    if prefs.get("chair_width_in"):
+        bits.append(f'a chair **{prefs["chair_width_in"]}"** wide or less')
     if prefs.get("weight") and not prefs.get('weight_lb'):
         bits.append(f"**{prefs['weight']}** capacity")
     if needs_xl_line(prefs.get("height_in")):
@@ -2834,6 +2853,26 @@ def _tiered_case_recommend_reply(
             }
         )
 
+    # The shortlist for this height and focus may lack a feature the shopper named: take the
+    # same price shelf's best chair that lists more of them.
+    if any(missing_features(row["product"], prefs) for row in picked):
+        shelf = {}
+        for product, snap in _verified_catalog_picks(prefs, request=request, domain=domain):
+            price = getattr(snap, "price_usd", None) if snap is not None else None
+            shelf[price_tier_label(price if price is not None else product.price_usd)] = (product, snap)
+        for row in picked:
+            product, snap = shelf.get(row["tier"], (None, None))
+            if (product is None or product.handle in {r["product"].handle for r in picked if r["product"] is not None}
+                    or missing_features(product, prefs) >= missing_features(row["product"], prefs)
+                    or _stock_rank(snap) > _stock_rank(row["snap"])):
+                continue
+            live = getattr(snap, "price_usd", None) if snap is not None else None
+            row.update(pick_name=product.display_name, product=product, snap=snap, display=product.display_name, reason="",
+                       doorway_in=_published_doorway(product, _doorway_fit_mode(prefs)),
+                       badge=stock_badge(snap) if snap is not None else None,
+                       url=product_page_url(domain, (snap.handle if snap and snap.handle else None) or product.handle),
+                       show_price=live if live is not None else product.price_usd, price=_fmt_live_price(snap, product.price_usd))
+
     catalog_scan = False
     if not picked:
         for product, snap in _verified_catalog_picks(prefs, request=request, domain=domain):
@@ -2888,6 +2927,11 @@ def _tiered_case_recommend_reply(
         )
         if n <= len(blurbs) and blurbs[n - 1]:
             lines.append(blurbs[n - 1])
+        wanted = feature_line(row["product"], prefs)
+        if wanted:
+            lines.append(wanted)
+        if prefs.get("chair_width_in") and (wide := standing_width(row["product"])):
+            lines.append(f'{wide:g}" wide')
         if row["url"]:
             lines.append(row["url"])
         product = row["product"]
@@ -5770,7 +5814,8 @@ def _named_chairs_compare_reply(message: str, data: dict, *, domain: str) -> Opt
 def _catalog_question_reply(message: str, data: dict, product: Optional[ProductSpecs], *, domain: str) -> Optional[SalesReply]:
     """Comparisons, "which models have …" lists, similar chairs and brand questions, from the catalog."""
     from sales_followups import capacity_list_reply, narrow_catalog_reply
-    from sales_model_questions import brand_difference_answer, catalog_list_page, price_drivers_answer, similar_models
+    from sales_model_questions import (brand_difference_answer, catalog_list_page, lineup_question, price_drivers_answer,
+                                       price_peer_line, same_price_models, similar_models)
 
     compared = _named_chairs_compare_reply(message, data, domain=domain)
     if compared is not None:
@@ -5781,8 +5826,27 @@ def _catalog_question_reply(message: str, data: dict, product: Optional[ProductS
     general = brand_difference_answer(message) or price_drivers_answer(message)
     if general:
         return SalesReply(reply=general, intent=INTENT_COMPARE, tools_used=["catalog.brand_overview"], quick_replies=buttons)
+    lineup = lineup_question(message)
+    if lineup:
+        return _feature_list_reply(catalog_list_page(lineup))
+    limits = {key: value for key, value in dict(data.get("recommend_prefs") or {}).items() if key != "budget_max_usd"}
     if product is not None:
-        close = similar_models(message, product)
+        peers = same_price_models(message, product)
+        if peers is not None:
+            peers = [p for p in peers if not product_constraint_issues(p, limits)][:3]
+            if not peers:
+                return SalesReply(reply=(f"No other current chair is priced close to **{product.display_name}** ({_fmt_price(product.price_usd)}) "
+                                         "and meets what you told me. Give me a price range and I'll look there."),
+                                  intent=INTENT_COMPARE, tools_used=["catalog.same_price"], quick_replies=buttons,
+                                  prefs_patch={"pending_primary": product.display_name})
+            return SalesReply(
+                reply=("The store doesn't rank its chairs, so I can't say one is better for everyone. These are priced closest to "
+                       f"**{product.display_name}**, with the published differences:\n{price_peer_line(product)}  *(the one you asked about)*\n"
+                       + "\n".join(price_peer_line(p) for p in peers) +
+                       "\n\nType a name and I'll compare it in full, or tell me what matters most, such as heat, foot rollers or a weight limit."),
+                intent=INTENT_COMPARE, tools_used=["catalog.same_price"], quick_replies=buttons,
+                products=[p.as_public_dict() for p in peers], prefs_patch={"pending_primary": product.display_name})
+        close = [p for p in similar_models(message, product) if not product_constraint_issues(p, limits)]
         if close:
             rows = "\n".join(f"- **{p.display_name}** — {_fmt_price(p.price_usd)}" for p in close)
             kind = " / ".join(x for x in (product.massage_mechanism, product.track_type) if x)
@@ -5833,6 +5897,55 @@ def _more_of_list_reply(data: Optional[dict], start: Optional[int] = None) -> Op
     return _feature_list_reply(catalog_list_page(question, start=start, resumed=True)) if question and start else None
 
 
+def _catalog_gap_reply(message: str, data: dict, *, domain: str) -> Optional[SalesReply]:
+    """A chair with published specs but no listing here, or a foot massager: never read as another chair or a height question."""
+    from sales_catalog_gaps import asks_foot_massager, foot_massager_answer, unlisted_model, unlisted_model_answer
+    from sales_model_questions import mentioned_models
+    from sales_multi_question import multi_question_answer
+    from sales_plain_questions import plain_answer
+    from sales_published_answers import asks_for_manual
+    from sales_storefronts import site_name
+    from store_config import get_storefront_base_url
+
+    if any(data.get(key) for key in _TRANSIENT_FLOW_KEYS if key != 'awaiting_pre_human_question'):
+        return None  # A form or a "did you mean" is waiting for this answer.
+
+    # The chairs this message names come before the one from earlier in the chat.
+    # "Maestro" alone fits two chairs; it gets the same one as everywhere else in the chat.
+    chosen = [m.product or (_resolve_focus_product(m.phrase, {}) if m.products else None) for m in mentioned_models(message)]
+    named = list({p.handle: p for p in chosen if p is not None}.values())[:2]
+    if not named and (focus := _resolve_focus_product(message, data)) is not None:
+        named = [focus]
+
+    def availability(product) -> str:
+        snap = fetch_live_stock(product.handle, domain=domain)
+        return stock_badge(snap) if snap is not None else "I couldn't check live stock just now; the product page shows it"
+
+    several = multi_question_answer(message, named, domain=domain, availability=availability)
+    if several is not None:
+        return SalesReply(reply=several, intent=INTENT_PREPURCHASE_POLICY, tools_used=["support.multi_question"],
+                          quick_replies=[QuickReply(label="Recommend a chair", payload="recommend"), QuickReply(label="Talk to a human", payload="human")],
+                          products=[p.as_public_dict() for p in named],
+                          prefs_patch={"pending_primary": named[0].display_name} if len(named) == 1 else {})
+    if classify(message).label in HANDOFF_INTENTS - {'eta_shipping'} or detect_policy_topic(message) is not None:
+        return None
+    # A bare model name can answer "which chair?" of a repair, an order, a manual or a comparison.
+    if asks_for_manual(message) or plain_answer(message) is not None or any(data.get(key) for key in (
+            'technical_support_topic', 'sales_support_topic', 'awaiting_manual_model', 'awaiting_compare_pick')):
+        return None
+    buttons = [QuickReply(label="Recommend a chair", payload="recommend"), QuickReply(label="Talk to a human", payload="human")]
+    if asks_foot_massager(message, answering_focus=_in_recommend_wait(data)):
+        return SalesReply(
+            reply=foot_massager_answer(message, base_url=get_storefront_base_url(domain).rstrip("/"),
+                                       stock=lambda items: fetch_stock_many(items, domain=domain, fetcher=fetch_live_stock)),
+            intent=INTENT_STOCK, tools_used=["catalog.foot_massager"], quick_replies=buttons, prefs_patch={"awaiting_recommend": False})
+    spec = unlisted_model(message)
+    if spec is None:
+        return None
+    return SalesReply(reply=unlisted_model_answer(message, spec, site=site_name(domain), door_in=_parse_doorway_inches_message(message)),
+                      intent=INTENT_SPECS, tools_used=["catalog.unlisted_model"], quick_replies=buttons)
+
+
 def _answer_specific_shopper_request(message: str, prefs: Optional[dict], *, domain: str) -> Optional[SalesReply]:
     """Let explicit questions outrank older context and generic spec templates."""
     from sales_answer_first import (replacement_parts_answer, requests_stock, vivant_settings_answer,
@@ -5846,7 +5959,7 @@ def _answer_specific_shopper_request(message: str, prefs: Optional[dict], *, dom
     if intent.label in HANDOFF_INTENTS - {'eta_shipping', 'warranty_redirect', 'parts_technician', 'discount'}:
         return None
     if intent.label not in HANDOFF_INTENTS:
-        cover = (_cover_accessory_reply(message, data) or _cart_color_report_reply(message, data)
+        cover = (_cover_accessory_reply(message, data, domain=domain) or _cart_color_report_reply(message, data)
                  or _condition_feature_reply(message, data))
         if cover is not None:
             return cover
@@ -6031,6 +6144,11 @@ def _respond_turn(
             return _remember_question(_finalize_flow_stage(clarification), message, payload)
 
     if not payload and message.strip():
+        gap = _catalog_gap_reply(message, prefs or {}, domain=domain)
+        if gap is not None:
+            if not before_handoff and (prefs or {}).get('awaiting_pre_human_question'):
+                gap = _attach_human_footer(gap)
+            return _remember_question(_finalize_flow_stage(gap), message, payload)
         early_confirm = _model_confirm_needed(
             message,
             prefs,
@@ -6107,7 +6225,7 @@ def _respond_turn(
         if replacement is not None and replacement.confidence == "high":
             return _finalize_flow_stage(
                 _resume_after_model_confirm(
-                    prefs, domain=domain, product=replacement.product
+                    prefs, domain=domain, product=replacement.product, named_in=raw_confirm
                 )
             )
         if replacement is not None and replacement.confidence == "low":

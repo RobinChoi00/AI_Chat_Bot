@@ -54,6 +54,7 @@ _FAULT_RES = (
     re.compile(r"^\W*(?:it|it's|its|the\s+chair)\b[^.!?]{0,12}\bnot\s+(?:going|getting)\s+(?:in|into|to)\s+(?:in\s+|the\s+)?zero\s+gravity", _I),
     re.compile(r"\b(?:leans?|moves?|reclines?|raises?|turns?\s+on|starts?)\b[^.!?]{0,60}\b(?:by\s+itself|on\s+its\s+own|(?:minutes|hours)[^.!?]{0,20}after)\b", _I),
     re.compile(r"\b(?:sounds?|audio|music|lights?|leds?)\b[^.!?]{0,40}\b(?:do|does|did)(?:\s+not|n'?t)\s+(?:come|turn|stay)\s+(?:on|off)\b", _I),
+    re.compile(r"\b(?:not|isn'?t|won'?t|doesn'?t|never)\s+(?:adjust\w*|siz\w*|fit\w*\s+itself|scan\w*)\s+(?:itself\s+)?(?:to\s+)?(?:me|my\s+(?:height|body|size|shoulders?|back))\b", _I),
     re.compile(r"\bpress(?:ing)?\b[^.!?]{0,60}\bnothing\s+happens\b", _I),
     re.compile(r"\bgot\b[^.!?]{0,60}\b(?:light|led)\b[^.!?]{0,40}\bnot\s+sticking\b", _I),
     re.compile(r"\b(?:logged|locked)\s+me\s+out\b|\bwon'?t\s+let\s+me\s+(?:log|sign)\s*(?:back\s+)?in\b", _I),

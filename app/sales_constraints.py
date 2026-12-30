@@ -19,7 +19,7 @@ _NUMBER_WORDS = {
 }
 _HEIGHT_MEASUREMENT = re.compile(
     r"(?<![\w.])(?P<feet>[3-7]|three|four|five|six|seven)[\s-]*"
-    r"(?:['’′]|ft\b(?:\.(?=\s*\d))?|feet\b|foot\b)[\s-]*"
+    r"(?:,?\s?['’′]\s?,?|ft\b(?:\.(?=\s*\d))?|feet\b|foot\b)[\s-]*"
     r"(?:(?:and\s+)?(?P<inches>\d{1,2}|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)"
     r"(?!\w)(?:[\s-]*(?:[\"″”]|inches\b|inch\b|in\b))?)?",
     re.I,
@@ -33,7 +33,7 @@ _SWAPPED_MARK_HEIGHT = re.compile(
 _DECIMAL_HEIGHT = re.compile(
     r"(?<![\w.$])(?P<feet>[4-6])\.(?P<inches>\d{1,2})(?=\s*(?:ft|feet|foot|tall)\b)(?:\s*(?:ft|feet|foot)\b)?|"
     r"(?:(?<=\bi am )|(?<=\bi'm )|(?<=\bi’m )|(?<=\bim )|(?<=\bhe is )|(?<=\bshe is )|(?<=\bheight is ))"
-    r"(?P<feet2>[4-6])\.(?P<inches2>\d{1,2})(?=\s*(?:$|[,;!?]|\.(?!\d)|and\b|height\b))", re.I,
+    r"(?P<feet2>[4-6])[.,](?P<inches2>\d{1,2})(?=\s*(?:$|[,;!?]|\.(?!\d)|and\b|height\b))", re.I,
 )
 _JUST_UNDER_RE = re.compile(
     r"(?<!not )(?<!no )(?<!never )\b(?:under|below|shy\s+of|less\s+than|shorter\s+than|not\s+quite|almost|nearly)\s*$", re.I)
@@ -285,9 +285,46 @@ def without_height_measurements(text: str) -> str:
     return raw
 
 
+# "Need the user weight capacity to be 300 pounds", "must hold 300 lbs", "looking for a 300 lb weight limit":
+# a capacity the shopper requires of any chair is a limit for the search, like a stated body weight.
+_CAPACITY_WORD = r"(?:(?:weight|user|load)\s+)*(?:capacity|limit|rating|max(?:imum)?)"
+_WANTS_RE = re.compile(
+    r"\b(?:need(?:s|ed|ing)?|want(?:s|ed|ing)?|require[sd]?|must|has\s+to|have\s+to|should|looking\s+for|shopping\s+for|"
+    r"search(?:ing)?\s+for|prefer|would\s+like|i'd\s+like|recommend|suggest|"
+    r"(?:which|what|any|have)\s+(?:\w+\s+){0,2}(?:chairs?|models?|ones?|options?)|anything|something)\b", re.I)
+_REQUIRED_CAPACITY_BEFORE_RE = re.compile(
+    rf"\b(?:{_CAPACITY_WORD}|support(?:s|ing)?|hold(?:s|ing)?|handle[sd]?|handling|accommodat(?:e|es|ing)|rated|good|carry|carries)\b"
+    r"(?:\s+(?:to|be|is|must|should|needs?|has|have|of|for|at|least|a|an|the|up|about|around|over|above|roughly|approximately|minimum|min|maximum|max|"
+    r"person|people|someone|users?|weighing|weight|that's|that|or|more|than|no|less))*\s*[:=]?\s*$", re.I)
+_REQUIRED_CAPACITY_AFTER_RE = re.compile(
+    rf"\s*(?:\+\s*|or\s+(?:more|so|higher|above|greater)\s+|plus\s+)?(?:(?:maximum|max|min|minimum)\s+)?{_CAPACITY_WORD}\b", re.I)
+# "Weight capacity of 300 lbs or more", "minimum capacity 300 lbs", "max weight 300 lbs needed" are requirements by themselves.
+_AT_LEAST_RE = re.compile(r"\s*(?:\+|plus\b|(?:or|and)\s+(?:more|higher|above|greater|up|over)\b|minimum\b|(?:is\s+)?(?:needed|required)\b)", re.I)
+_ABOUT_ONE_CHAIR_RE = re.compile(r"\b(?:is|are|does|do|can|will|if|why)\s+(?:its|it|the|this|that|your)\b|"
+    r"\b(?:my|our)\s+(?:\w+\s+){0,2}(?:chair|model|one|recliner)\s+(?:is|was|has|had|holds|says|only)\b", re.I)
+
+
+def _is_required_capacity(prefix: str, suffix: str) -> bool:
+    """The shopper asks for this capacity in a chair, rather than quoting or asking about one chair's."""
+    capacity_before = _REQUIRED_CAPACITY_BEFORE_RE.search(prefix)
+    wants = list(_WANTS_RE.finditer(prefix))
+    if wants and re.search(r"\b(?:don't|do\s+not|doesn't|does\s+not|not|never)\s+(?:really\s+)?$", prefix[:wants[-1].start()], re.I):
+        return False
+    if _ABOUT_ONE_CHAIR_RE.search(prefix[wants[-1].start():] if wants else prefix):
+        return False
+    if not wants:
+        return bool(capacity_before and re.search(_CAPACITY_WORD, capacity_before.group(), re.I) and (
+            _AT_LEAST_RE.match(suffix) or re.search(r"\b(?:minimum|min|at\s+least)\b", prefix, re.I)))
+    if re.search(r"\b(?:package|shipment|shipping|box|carton|floor|elevator|stairs?|lift|crew)\b", prefix, re.I):
+        return False
+    return bool(capacity_before or _REQUIRED_CAPACITY_AFTER_RE.match(suffix))
+
+
 def _is_person_weight(text: str, start: int, end: int) -> bool:
     prefix = re.split(r'[.;!?]', text[:start])[-1][-150:]
     suffix = text[end:]
+    if _is_required_capacity(prefix, ('+' if '+' in text[start:end] else '') + suffix):
+        return True
     if re.match(r'\s*(?:heavy\s+)?(?:chair|package|product|shipment|box|unit|device)\b', suffix, re.I):
         return False
     requirement = re.search(
@@ -301,7 +338,7 @@ def _is_person_weight(text: str, start: int, end: int) -> bool:
     )
     if requirement and not re.search(r"\b(?:don't|do\s+not|not)\s*$", prefix[:requirement.start()], re.I):
         return True
-    if re.match(r'\s*(?:capacity|(?:maximum\s+)?(?:user\s+)?weight\s+(?:capacity|limit|rating)|(?:user\s+)?(?:capacity|limit|rating))\b', suffix, re.I):
+    if re.match(r'\s*(?:(?:max(?:imum)?\s+)?capacity|(?:max(?:imum)?\s+)?(?:user\s+)?weight\s+(?:capacity|limit|rating)|(?:user\s+)?(?:capacity|limit|rating))\b', suffix, re.I):
         return False
     # "rated for a 350 pound person", "weight of 260", "someone who weighs 350":
     # the number belongs to a person whatever the chair wording before it.
@@ -497,7 +534,8 @@ def extract_constraints(text: str, previous: Mapping[str, str] | None = None) ->
     # "weight of260" / "weighs 350": pounds without the unit.
     for match in re.finditer(r"(?<![\d.$])(\d{2,3})(?![\d.]*\d|\s*\+?[\s-]*(?:lbs?|pounds?|kgs?|kilograms?|stone|st|%|percent)\b|['’′\"″”])", raw, re.I):
         prefix = re.split(r'[.;!?]', raw[:match.start()])[-1][-150:]
-        if (90 <= int(match.group(1)) <= 700 and _states_body_weight(prefix)
+        required = re.search(r"\bweight\b", prefix, re.I) and _is_required_capacity(prefix, raw[match.end():])
+        if (90 <= int(match.group(1)) <= 700 and (_states_body_weight(prefix) or required)
                 and not _negated_measurement(raw, match.start())
                 and not any(start == match.start() for start, _ in weights)):
             weights.append((match.start(), float(match.group(1))))
@@ -551,6 +589,15 @@ def extract_constraints(text: str, previous: Mapping[str, str] | None = None) ->
             budgets.append((match.start(), value))
             if match.group(4):
                 contextual_budgets.append((match.start(), value))
+    # "I don't wanna spend more than 2500": the refusal is the limit, not a rejected number.
+    for match in re.finditer(r"\b(?:not|don'?t|won'?t|can'?t|cannot|never|nothing|without)\b[^.;!?\d]{0,30}?\b(?:spend(?:ing)?|pay(?:ing)?|go(?:ing)?|costs?|costing)?\s*"
+                             r"(?:more\s+than|over|above|past|beyond)\s*\$?\s*(\d[\d,]*(?:\.\d+)?)\s*(k\b)?", raw.replace('’', "'"), re.I):
+        value = float(match.group(1).replace(',', '')) * (1000 if match.group(2) else 1)
+        spends = re.search(r"\b(?:spend|pay|cost|budget)", match.group(), re.I) or '$' in match.group()
+        if spends and 300 <= value <= 100000 and not re.match(
+                r'\s*(?:lbs?|pounds?|kgs?|inches|inch|in\b|feet|foot|ft|%|percent|miles|days|weeks|months)', raw[match.end():], re.I):
+            budgets.append((match.start(1), value))
+            contextual_budgets.append((match.start(1), value))
     number_words = '|'.join((*_SPOKEN_NUMBERS, 'hundred', 'thousand', 'and'))
     for match in re.finditer(r'\b(?:budget|under|up to|maximum|max|no more than)\s*(?:(?:is|of|now|USD)\s+)*(?P<amount>(?:' + number_words + r')\b(?:[\s-]+(?:' + number_words + r')\b){0,13})(?:(?:US\s+)?dollars?\b|USD\b)?', raw, re.I):
         words = match.group('amount').strip().rstrip('-')
@@ -596,6 +643,14 @@ def extract_constraints(text: str, previous: Mapping[str, str] | None = None) ->
     track = track_preference(raw)
     if track:
         out['track'] = track
+    from sales_wanted_features import wanted_features, wanted_width
+
+    width = wanted_width(raw)
+    if width:
+        out['chair_width_in'] = f'{width:g}'
+    features = wanted_features(raw)
+    if features:
+        out['wanted_features'] = ','.join(dict.fromkeys([*filter(None, out.get('wanted_features', '').split(',')), *features.split(',')]))
     return out
 
 
@@ -650,6 +705,12 @@ def product_constraint_issues(product, constraints: Mapping[str, str], *, price_
     listed_track = str(getattr(product, 'track_type', '') or '')
     if track and listed_track not in ({'SL-Track'} if track == 'SL-Track' else {'L-Track', 'SL-Track'}):
         issues.append('track')
+    if constraints.get('chair_width_in'):
+        from sales_wanted_features import standing_width
+
+        chair_width = standing_width(product)
+        if chair_width is None or chair_width > float(constraints['chair_width_in']):
+            issues.append('chair_width')
     weight = constraints.get('weight_lb')
     if weight:
         fit = lookup_fit_spec(getattr(product, 'display_name', '') or getattr(product, 'title', ''))

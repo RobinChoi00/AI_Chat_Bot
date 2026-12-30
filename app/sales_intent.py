@@ -445,6 +445,7 @@ _RECOMMEND_RE = re.compile(
     r"for\s+my\s+office|chair\s+for.{0,16}office|"
     r"budget|추천"
     r")\b|"
+    r"\b(?:not|don'?t|won'?t|can'?t|cannot)\b[^.;!?\d]{0,20}\b(?:spend|pay)\s+(?:more\s+than|over|above)\s*\$?\s*\d[\d,]{2,}|"
     # Budget bands only — never a bare "$1000 more than Costco".
     r"(?:^|[\s,])(?:under|around|about|near|max|up\s+to|below)\s*(?:\$|usd)?\s*\d{1,2}\s*k\b|"
     r"(?:^|[\s,])(?:under|around|about|near|max|up\s+to|below)\s*(?:\$|usd)?\s*\d{3,5}\b|"
@@ -791,6 +792,16 @@ def classify(text: str) -> SalesIntent:
     human_hits = _requested_matches(_HUMAN_RE, raw) or _requested_matches(PERSON_REQUEST_RE, raw)
     if asks_for_discount(raw, first=True) and not is_post_purchase(raw):
         return SalesIntent(label=INTENT_DISCOUNT, confidence="high", handoff=True, matched_terms=("discount_request",))
+    from sales_policy import asks_how_to_clean, asks_warranty_transfer
+
+    if asks_how_to_clean(raw):
+        return SalesIntent(label=INTENT_PREPURCHASE_POLICY, confidence="high", matched_terms=("maintenance",))
+    from sales_wanted_features import wanted_width
+
+    if wanted_width(raw) is not None and not is_post_purchase(raw):
+        return SalesIntent(label=INTENT_RECOMMEND, confidence="high", matched_terms=("chair_width",))
+    if asks_warranty_transfer(raw):
+        return SalesIntent(label=INTENT_PREPURCHASE_POLICY, confidence="high", matched_terms=("warranty_terms",))
     policy_topic = _prepurchase_policy_topic(raw)
     if policy_topic:
         # A requested callback is the task even when the reason mentions a

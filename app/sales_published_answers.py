@@ -114,7 +114,8 @@ _MANUAL_RE = re.compile(
     re.I,
 )
 _MANUAL_ASK_RE = re.compile(
-    r"\b(?:download|find|get|where|link|access|copy|send|pdf|look\s+up|need|have|see|is\s+there|lost)\b", re.I,
+    r"\b(?:download|find|get|where|link|access|copy|send|pdf|look\s+up|need|have|see|is\s+there|lost|want|looking\s+for|"
+    r"provide|manuals?\s+for)\b", re.I,
 )
 
 
@@ -257,7 +258,8 @@ def asks_for_sale_items(message: str) -> bool:
     raw = message or ""
     return bool(re.search(r"\bclearance\s+(?:sales?|chairs?|models?|items?|section|page|deals?|prices?)\b|"
                           r"\b(?:on|for|any|in)\s+(?:\w+\s+){0,2}clearance\b|\bsales?\s+(?:or\s+|and\s+)?clearance\b|"
-                          r"\b(?:any|which|what|are\s+there|have)\b[^.?!]{0,40}\bon\s+sale\b", raw, re.I)
+                          r"\b(?:any|which|what|are\s+there|have)\b[^.?!]{0,40}\bon\s+sale\b|"
+                          r"\b(?:any|a|another|current|having|have|running)\s+(?:\w+(?:'s)?\s+){0,3}(?:sales?|deals|specials|promotions?)\b(?!\s+(?:rep\w*|person|team|tax|agent|associate|price|department|manager))", raw, re.I)
                 and not re.search(r"\bwall\b|\bdoor\w*|\binch(?:es)?\b|\brecline\b", raw, re.I))
 
 

@@ -288,6 +288,33 @@ def similar_models(message: str, product: ProductSpecs, limit: int = 3) -> list[
     return sorted(pool, key=lambda p: (abs(p.price_usd - product.price_usd), p.price_usd, p.display_name))[:limit]
 
 
+_SAME_PRICE_RE = re.compile(
+    r"\b(?:better|nicer|another|other|else|similar|comparable|something|options?|alternatives?|chairs?|models?|ones?)\b[^.?!]{0,45}?"
+    r"\b(?:(?:the\s+|a\s+)?(?:same|similar)|(?:for|at|around|near|in)\s+(?:this|that))\s+(?:exact\s+)?(?:price|money|cost|budget)\b", re.I)
+SAME_PRICE_BAND = 0.15
+
+
+def same_price_models(message: str, product: ProductSpecs, limit: int = 3) -> Optional[list[ProductSpecs]]:
+    """Chairs priced within 15% of this one; None when that isn't the question."""
+    if product.price_usd is None or not _SAME_PRICE_RE.search(message or ""):
+        return None
+    price = product.price_usd
+    pool = [p for p in list_active_products() if is_public_browse_pick(p) and p.handle != product.handle and p.in_stock is not False
+            and p.price_usd and abs(p.price_usd - price) <= price * SAME_PRICE_BAND]
+    return sorted(pool, key=lambda p: (abs(p.price_usd - price), p.display_name))[:limit * 3]
+
+
+def price_peer_line(product: ProductSpecs) -> str:
+    """The published facts that tell two chairs at one price apart."""
+    capacity = _capacity(product)
+    heat = _detail(product, "Heating location")
+    facts = [_money(product.price_usd) if product.price_usd else "", " / ".join(x for x in (product.massage_mechanism, product.track_type) if x),
+             f"{capacity:g} lb max user" if capacity else "", f"heat: {heat}" if heat else ""]
+    programs = _detail(product, "Auto programs")
+    facts.append(f"{programs} auto programs" if programs.isdigit() else "")
+    return f"- **{product.display_name}** — " + " · ".join(f for f in facts if f)
+
+
 # --- "Which models have …" --------------------------------------------------------------
 
 def _detail(product: ProductSpecs, *labels: str) -> str:
@@ -349,6 +376,30 @@ def door_inches(message: str) -> Optional[float]:
     match = _DOOR_IN_RE.search(message or "")
     value = float(next(g for g in match.groups() if g)) if match else None
     return value if value and 20 <= value <= 48 else None
+
+
+_LINEUP_RE = re.compile(
+    r"\b(?:list|show|see|give|what|which|rank|all|every|have)\b[^.?!]{0,40}?\b(osaki|titan|titian|amamedic|ador)\b(?!\s+platinum)[\s\w-]{0,12}?"
+    r"\b(?:model\s+lines?|line\s*-?\s*ups?|models?|chairs|lines?)\b(?!\s+for\s+(?:me|my|a\b|someone|tall|back))", re.I)
+_LINEUP_QUESTION_RE = re.compile(r"^Which (Osaki|Titan|AmaMedic|Ador) models are in the lineup( by features)?\?$")
+
+
+def lineup_question(message: str) -> Optional[str]:
+    """"Can you list the Titan model line in order by features" in one saved form, or None."""
+    for part in re.split(r"(?<=[.?!])\s+", (message or "").strip()):
+        hit = _LINEUP_RE.search(part)
+        if hit is None or mentioned_models(part) or _filters(part) or _ADVICE_RE.search(part) or _NOT_LIST_RE.search(part) or re.search(
+                r"\b(?:difference|compar\w*|vs|better|cheap\w*|expensive|warrant\w*|return|ship\w*|deliver\w*|manuals?|parts?|sale|discount\w*|"
+                r"best|popular|newest|latest|stores?|showroom|made)\b|\bwhat\s+(?:is|does)\b", part, re.I):
+            continue
+        brand = {"osaki": "Osaki", "amamedic": "AmaMedic", "ador": "Ador"}.get(hit.group(1).lower(), "Titan")
+        return f"Which {brand} models are in the lineup{' by features' if re.search(r'features?|specs?|mechanism|type', part, re.I) else ''}?"
+    return None
+
+
+def _in_brand(product: ProductSpecs, brand: str) -> bool:
+    name = product.display_name.lower()
+    return name.startswith(brand.lower()) or brand == "Titan" and bool(re.match(r"t[ip]-", name)) or brand == "Osaki" and bool(re.match(r"o[sp]-", name))
 
 
 def _filters(raw: str) -> list[_Filter]:
@@ -498,15 +549,17 @@ def _list_page(raw: str, question: str, *, start: int = 0) -> Optional[ListPage]
             rows = "\n".join(f"- **{p.display_name}** — {_money(p.price_usd)} · {show(p)}{_sold_out(p)}" for p in ranked)
             return ListPage(f"Current chairs with {label}:\n{rows}\n\nChairs that don't publish this number are left out. "
                     "Tell me the user's height and weight, your doorway width or a budget and I'll narrow it down.", ranked[:3], question)
-    if not _LIST_ASK_RE.search(raw):
+    lineup = _LINEUP_QUESTION_RE.match(raw)
+    if not lineup and not _LIST_ASK_RE.search(raw):
         return None
     if re.search(r"\blift\s+(?:function|model|chair|assist)|\bin\s+a\s+lift\b", raw, re.I):
         return None
-    filters = _filters(raw)
+    filters = ([_Filter(f"in the {lineup.group(1)} line", lambda p: _in_brand(p, lineup.group(1)))] if lineup else _filters(raw))
     if not filters or all(f.label.startswith("a price") for f in filters):
         return None
     rows = sorted((p for p in pool if all(f.test(p) for f in filters)),
-                  key=lambda p: (p.in_stock is False, p.price_usd, p.display_name))
+                  key=lambda p: (p.in_stock is False, -int((re.search(r"\d", p.massage_mechanism or "") or [0])[0]) if lineup and lineup.group(2) else 0,
+                                 p.price_usd or 0, p.display_name))
     labels = [f.label for f in filters]
     wanted = labels[0] if len(labels) == 1 else ", ".join(labels[:-1]) + " and " + labels[-1]
     if not rows:
@@ -531,6 +584,11 @@ def _list_page(raw: str, question: str, *, start: int = 0) -> Optional[ListPage]
     if order and any(p.in_stock is False for p in rows):
         order += " with sold-out chairs last"
     showing = f" (showing {start + 1}–{end})" if len(rows) > LIST_ROWS else ""
+    if lineup:
+        count, wanted = f"**{lineup.group(1)}** has {len(rows)} current chairs", "listed"
+        if lineup.group(2):
+            count = "The store doesn't publish a feature ranking, so these are grouped by massage mechanism (4D, then 3D, then 2D, then not listed). " + count
+            order = order.replace("lowest price first", "lowest price first in each group")
     return ListPage(f"{count} {wanted}{order}{showing}:\n" + "\n".join(lines) + more + note +
                     "\n\nTell me the user's height and weight, or a budget, and I'll narrow it down.",
                     rows[start:start + 3], question, end if left > 0 else 0, max(left, 0))

@@ -50,6 +50,8 @@ _PUBLISHED_SOURCE_TOOLS = frozenset({
     # Whole-catalog lists. FACTS carry at most four fact sheets, so a rewrite named three chairs of
     # nine and then answered follow-ups from those three.
     "catalog.feature_list", "catalog.capacity_list", "catalog.standing_width",
+    # Products and answers put together from more than the fact sheets carry.
+    "catalog.unlisted_model", "catalog.foot_massager", "catalog.same_price", "support.multi_question",
 })
 _PUBLISHED_SOURCE_LINKS = re.compile(r"otasupport\.com|find-your-osaki-store", re.I)
 _SKIP_STAGES = frozenset({"handoff", "lead", "warranty", "model_confirm"})
