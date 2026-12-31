@@ -148,16 +148,22 @@ def foot_massager_answer(message: str, *, base_url: str, stock: Callable[[list[t
     chosen = {handle for handle, pattern in _FOOT_CODES if re.search(pattern, raw, re.I)}
     items = [item for item in FOOT_MASSAGERS if not chosen or item[0] in chosen]
     live = stock([(handle, None) for handle, _ in items]) or {}
+    # Shopify's admin also returns products this store does not publish; their links are dead.
+    hidden = [name for handle, name in items if getattr(live.get(handle), "published", None) is False]
     rows, sold_out = [], False
     for handle, name in items:
         snap = live.get(handle)
-        if snap is None:
+        if snap is None or name in hidden:
             continue
         price = f"${snap.price_usd:,.2f}".replace(".00", "") if snap.price_usd else "price on the page"
         sold_out = sold_out or not snap.in_stock
         rows.append(f"- [{name}]({base_url}/products/{snap.handle or handle}) — {price} · {'in stock' if snap.in_stock else 'sold out'}")
     if rows:
         text = "Foot massagers are sold separately from the chairs. Right now the store shows:\n" + "\n".join(rows)
+    elif len(hidden) == len(items):
+        named = f"The **{items[0][1]}** isn't" if len(items) == 1 else "Foot massagers aren't"
+        return (f"{named} listed on this site right now. Sales at **1-888-848-2630 ext. 2** can tell you "
+                "whether one can still be ordered.")
     else:
         named = f"the **{items[0][1]}**" if len(items) == 1 else "foot massagers"
         text = (f"I couldn't read the store's current stock for {named}. "

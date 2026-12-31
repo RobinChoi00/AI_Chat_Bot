@@ -148,3 +148,32 @@ def test_a_corrected_model_name_replaces_the_wrong_guess(monkeypatch):
 
 def test_two_letters_are_not_a_chair():
     assert 'did you mean' not in respond('zo').reply
+
+
+# --- Foot massagers in the other stores ------------------------------------------------------
+
+def test_a_foot_massager_the_store_does_not_publish_is_not_linked(monkeypatch):
+    from types import SimpleNamespace
+
+    def stock(handle, **_):
+        return SimpleNamespace(handle=handle, price_usd=159.0, in_stock=True, published='50181' in handle)
+
+    monkeypatch.setattr(sales_agent, 'fetch_live_stock', stock)
+    text = respond('do you sell foot massagers?', domain='titanchair.com').reply
+    assert 'am-50181' in text and 'am-919' not in text and 'xt5' not in text
+    text = respond('OS-XT5 foot massager', domain='osakimassagechair.com').reply
+    assert "isn't listed on this site" in text and '/products/' not in text
+
+
+def test_an_unpublished_product_is_marked_in_the_stock_snapshot():
+    from sales_shopify_stock import _snapshot_from_node
+
+    node = {'handle': 'x', 'title': 'X', 'status': 'ACTIVE', 'totalInventory': 3, 'variants': {'edges': []}}
+    assert _snapshot_from_node(node, fallback_handle='x').published is None
+    assert _snapshot_from_node({**node, 'onlineStoreUrl': None}, fallback_handle='x').published is False
+    assert _snapshot_from_node({**node, 'onlineStoreUrl': 'https://s/products/x'}, fallback_handle='x').published is True
+
+
+def test_a_question_after_foot_massagers_does_not_start_the_height_interview():
+    reply, _ = _chat('do you sell foot massagers?', 'What does the warranty cover?')
+    assert 'Warranty' in reply.reply and 'user height' not in reply.reply

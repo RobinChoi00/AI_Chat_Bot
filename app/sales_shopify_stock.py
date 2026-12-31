@@ -82,6 +82,7 @@ _PRODUCT_FIELDS = """
     handle
     title
     status
+    onlineStoreUrl
     totalInventory
     variants(first: 25) {
       pageInfo { hasNextPage }
@@ -132,6 +133,7 @@ class LiveStockSnapshot:
     cache_hit: bool = False
     cache_age_seconds: float = 0.0
     color_availability: tuple[tuple[str, bool], ...] = ()
+    published: Optional[bool] = None  # False: in the store's admin but its product page is a 404
 
     def available_in_color(self, color: str) -> Optional[bool]:
         return dict(self.color_availability).get(_color_key(color))
@@ -265,6 +267,7 @@ def _snapshot_from_node(node: dict[str, Any], *, fallback_handle: str) -> Option
         price_max_usd=max(prices) if prices else None,
         fetched_at=datetime.now(timezone.utc).isoformat(),
         color_availability=_variant_colors(variant_nodes, complete=(variants.get("pageInfo") or {}).get("hasNextPage") is False),
+        published=bool(node["onlineStoreUrl"]) if "onlineStoreUrl" in node else None,
     )
 
 

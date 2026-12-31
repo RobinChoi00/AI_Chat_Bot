@@ -6739,6 +6739,10 @@ _TRANSIENT_FLOW_KEYS = (
 
 def _retain_shopper_constraints(message: str, data: dict, intent: Optional[SalesIntent]) -> dict:
     """Keep explicit fit answers even when the turn routes to policy or a person."""
+    from sales_catalog_gaps import asks_foot_massager
+
+    if asks_foot_massager(message, answering_focus=_in_recommend_wait(data)):
+        return {}  # A foot massager is a product here, not "feet" as the focus of a chair.
     previous = dict(data.get('recommend_prefs') or {})
     explicit = extract_constraints(message)
     combined = extract_constraints(message, previous)
